@@ -1,13 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import App from "./App";
 
-// Smoke test: proves the test stack (Vitest + Testing Library + jsdom) works
-// end to end and that App renders. Replace/extend as real UI lands.
+// Smoke test of the real entry component, with its browser router, providers
+// and lazy routes: a signed-out visitor should land on the sign-in page.
 describe("App", () => {
-  it("renders the dashboard heading", () => {
+  it("sends signed-out visitors to the sign-in page", async () => {
     render(<App />);
     expect(
-      screen.getByRole("heading", { name: /stormai/i }),
+      await screen.findByRole("heading", { name: "Connexion" }),
     ).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/connexion");
   });
 });

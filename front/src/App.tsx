@@ -1,13 +1,20 @@
-import "./App.css";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { AppProviders } from "@/app/AppProviders";
+import { createQueryClient } from "@/app/queryClient";
+import { routes } from "@/app/routes";
 
-// Root component — placeholder shell for the dashboard.
-// Build the real UI by composing pieces from src/components/.
+// Created once per page load, outside React, as TanStack Query and React Router
+// both recommend.
+const queryClient = createQueryClient();
+const router = createBrowserRouter(routes);
+
+// Root component: providers and router. Screens live in src/pages/ and are
+// built from the pieces in src/components/.
 function App() {
   return (
-    <main className="dashboard">
-      <h1>STORMAI</h1>
-      <p>Dashboard — scaffold ready.</p>
-    </main>
+    <AppProviders queryClient={queryClient}>
+      <RouterProvider router={router} />
+    </AppProviders>
   );
 }
 

@@ -1,3 +1,64 @@
-// Runs once before the test suite (see vite.config.ts > test.setupFiles).
-// Adds jest-dom matchers like toBeInTheDocument(), toHaveTextContent()...
-import "@testing-library/jest-dom";
+// Runs before every test file (`test.setupFiles` in vite.config.ts).
+// Adds jest-dom matchers such as toBeInTheDocument() and toHaveTextContent().
+import "@testing-library/jest-dom/vitest";
+import { cleanup, configure } from "@testing-library/react";
+import { resetDb } from "@/mocks/db";
+import { server } from "@/mocks/server";
+
+// AntD and TanStack Query pages render asynchronously, and jsdom is slow.
+configure({ asyncUtilTimeout: 5000 });
+
+// --- Browser APIs jsdom does not implement (used by AntD and Recharts) -----
+
+// Answers media queries as a 1280 px wide desktop screen would.
+const VIEWPORT_WIDTH = 1280;
+function matchesQuery(query: string) {
+  const min = /min-width:\s*(\d+)px/.exec(query);
+  const max = /max-width:\s*(\d+(?:\.\d+)?)px/.exec(query);
+  return (
+    (!min || VIEWPORT_WIDTH >= Number(min[1])) &&
+    (!max || VIEWPORT_WIDTH <= Number(max[1]))
+  );
+}
+
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: (query: string): MediaQueryList => ({
+    matches: matchesQuery(query),
+    media: query,
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    dispatchEvent: () => false,
+  }),
+});
+
+class ResizeObserverStub implements ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+window.ResizeObserver = ResizeObserverStub;
+
+// jsdom throws "Not implemented" for pseudo-elements (AntD measures scrollbars).
+const { getComputedStyle } = window;
+window.getComputedStyle = (element: Element) => getComputedStyle(element);
+
+window.scrollTo = () => undefined;
+Element.prototype.scrollIntoView = () => undefined;
+
+// --- Mock API (same handlers as the dev server) -----------------------------
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+  resetDb();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+afterAll(() => server.close());

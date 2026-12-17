@@ -1,4 +1,4 @@
-.PHONY: dev prod build stop clean logs restart
+.PHONY: dev prod build stop clean logs restart go-front
 
 dev:
 	docker compose up
@@ -8,6 +8,9 @@ prod:
 
 build:
 	# TODO: add production build
+
+go-front:
+	docker exec -ti front sh
 
 stop:
 	docker compose down

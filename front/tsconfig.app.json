@@ -1,11 +1,11 @@
 {
   // TypeScript config for the application code (everything under src/).
   "compilerOptions": {
-    "target": "ES2022", // JS feature level of the emitted/checked code
+    "target": "ES2022", // JavaScript version the code is checked against
     "useDefineForClassFields": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"], // browser + modern JS APIs
+    "lib": ["ES2022", "DOM", "DOM.Iterable"], // browser and modern JavaScript APIs
     "module": "ESNext",
-    "skipLibCheck": true, // skip type-checking of .d.ts in deps (faster)
+    "skipLibCheck": true, // don't type-check dependencies' .d.ts files (faster)
 
     // --- Module resolution: tuned for a bundler (Vite), not Node ---
     "moduleResolution": "bundler",
@@ -14,6 +14,7 @@
     "moduleDetection": "force", // treat every file as a module
     "noEmit": true, // Vite emits the JS, tsc only type-checks
     "jsx": "react-jsx", // new JSX transform, no `import React` needed
+    "paths": { "@/*": ["./src/*"] }, // "@/…" points to src/ (same alias in vite.config.ts)
 
     // --- Strictness (catch bugs at compile time) ---
     "strict": true,
@@ -21,9 +22,18 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
+    "noUncheckedIndexedAccess": true, // list[i] and record[key] may be undefined
 
-    // Make Vitest + jest-dom globals/matchers known to the type-checker.
-    "types": ["vitest/globals", "@testing-library/jest-dom"]
+    // No ambient @types: test globals (describe, expect…) and Node types
+    // (process…) must not be visible to the app code.
+    "types": []
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Test-only code, type-checked by tsconfig.test.json.
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/test",
+    "src/mocks/server.ts"
+  ]
 }

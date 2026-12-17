@@ -21,3 +21,6 @@ yarn-error.log*
 .vscode/
 .idea/
 .DS_Store
+
+# TypeScript incremental build info (machine-specific)
+*.tsbuildinfo

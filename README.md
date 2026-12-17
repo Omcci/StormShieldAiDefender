@@ -28,14 +28,18 @@ front/
 ├── eslint.config.js        # règles ESLint (flat config)
 ├── .prettierrc             # règles de formatage
 ├── tsconfig*.json          # config TypeScript (app / node)
-├── public/                 # assets servis tels quels (favicon…)
+├── public/                 # assets servis tels quels (favicon, worker MSW)
 └── src/
-    ├── main.tsx            # bootstrap React
-    ├── App.tsx             # composant racine (shell du dashboard)
-    ├── components/         # briques d'UI (à remplir)
-    ├── test/setup.ts       # setup des tests (jest-dom)
-    └── App.test.tsx        # test smoke
+    ├── main.tsx            # bootstrap React (+ API simulée en dev)
+    ├── App.tsx             # providers + routeur
+    ├── app/ auth/ api/     # routes, authentification, couche d'accès à l'API
+    ├── components/         # briques d'UI (layout, communs, graphiques, écrans)
+    ├── pages/              # un fichier par écran
+    ├── mocks/              # API simulée (MSW) tant que le back n'existe pas
+    └── test/               # setup des tests + helper de rendu
 ```
+
+Détails (architecture, mocks, branchement du back) : [`front/README.md`](front/README.md).
 
 ## Stack
 
@@ -43,7 +47,8 @@ front/
 | ------------- | ------------------------------------------------- |
 | Build / dev   | Vite                                              |
 | Langage       | TypeScript                                        |
-| UI            | React 19                                          |
+| UI            | React 19 + Ant Design 6, Recharts                 |
+| Données       | TanStack Query, React Router 7, MSW (mocks dev)   |
 | Tests         | Vitest + Testing Library (jsdom)                  |
 | Qualité       | ESLint + Prettier                                 |
 | Runtime       | Node 20 (voir `front/.nvmrc`)                     |
@@ -62,7 +67,9 @@ npm run dev        # http://localhost:5173
 ### Avec Docker
 
 Le service de dev est lancé **par défaut** (il fait `npm install` tout seul au
-démarrage, puis `npm run dev`) :
+démarrage, puis `npm run dev`). Le hot reload marche aussi dans le conteneur :
+les fichiers modifiés sous Windows n'y envoient pas d'événement, donc Vite les
+vérifie toutes les 300 ms (`WATCH_POLLING=true` dans `docker-compose.yml`) :
 
 ```bash
 docker compose up        # = make dev — http://localhost:5173

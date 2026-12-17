@@ -3,7 +3,8 @@
   // below. `tsc -b` builds both. Editors read this to resolve each file's config.
   "files": [],
   "references": [
-    { "path": "./tsconfig.app.json" }, // the app source (src/)
+    { "path": "./tsconfig.app.json" }, // the app source (src/, without tests)
+    { "path": "./tsconfig.test.json" }, // the tests (src/**/*.test.*, src/test)
     { "path": "./tsconfig.node.json" } // the Node-side tooling (vite.config.ts)
   ]
 }
