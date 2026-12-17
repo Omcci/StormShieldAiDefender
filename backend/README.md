@@ -158,6 +158,111 @@ Réponse attendue :
 Le backend est prêt à connecter PostgreSQL via `DATABASE_URL`.
 Le fichier `docker-compose.yml` fournit une base locale pour le développement.
 
+### Schéma de données (première version)
+
+```mermaid
+erDiagram
+    USER ||--o{ ACTION_AUDIT_LOG : executes
+    STORMSHIELD_APPLIANCE ||--o{ RAW_LOG : emits
+    STORMSHIELD_APPLIANCE ||--o{ THREAT_ALERT : contains
+    STORMSHIELD_APPLIANCE ||--o{ FIREWALL_RULE : manages
+    THREAT_ALERT ||--o{ ALERT_LOG_MAPPING : groups
+    THREAT_ALERT ||--o{ FIREWALL_RULE : triggers
+    FIREWALL_RULE ||--o{ ACTION_AUDIT_LOG : logs
+
+    USER {
+        UUID id PK
+        VARCHAR email
+        VARCHAR password_hash
+        VARCHAR full_name
+        ENUM role
+        BOOLEAN is_active
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    STORMSHIELD_APPLIANCE {
+        UUID id PK
+        VARCHAR name
+        INET ip_address
+        INT api_port
+        TEXT encrypted_api_key
+        BOOLEAN is_auto_mitigation_enabled
+        INT threat_threshold_auto_block
+        VARCHAR status
+        TIMESTAMPTZ last_ping
+        TIMESTAMPTZ created_at
+    }
+
+    RAW_LOG {
+        UUID id PK
+        TIMESTAMPTZ timestamp
+        UUID appliance_id FK
+        VARCHAR log_type
+        INET src_ip
+        INT src_port
+        INET dst_ip
+        INT dst_port
+        VARCHAR protocol
+        VARCHAR action_taken
+        TEXT raw_message
+    }
+
+    THREAT_ALERT {
+        UUID id PK
+        UUID appliance_id FK
+        VARCHAR title
+        TEXT description
+        ENUM severity
+        INT danger_score
+        INET attacker_ip
+        INET target_ip
+        INT raw_logs_count
+        JSONB ai_explanation
+        BOOLEAN is_resolved
+        TIMESTAMPTZ created_at
+    }
+
+    ALERT_LOG_MAPPING {
+        UUID alert_id PK, FK
+        TIMESTAMPTZ log_timestamp PK
+    }
+
+    FIREWALL_RULE {
+        UUID id PK
+        UUID appliance_id FK
+        UUID alert_id FK
+        VARCHAR stormshield_rule_id
+        ENUM action
+        INET source_ip
+        INET destination_ip
+        ENUM rule_source
+        ENUM status
+        TIMESTAMPTZ applied_at
+        TIMESTAMPTZ expires_at
+        TIMESTAMPTZ created_at
+    }
+
+    ACTION_AUDIT_LOG {
+        UUID id PK
+        UUID rule_id FK
+        UUID executed_by_user FK
+        ENUM action_type
+        TIMESTAMPTZ executed_at
+        BOOLEAN is_automated
+        ENUM status_result
+        JSONB execution_details
+    }
+```
+
+### Principes du modèle
+
+- `raw_logs` est la table à forte volumétrie : elle stocke les logs bruts de StormShield et est pensée pour être compatible avec TimescaleDB pour l’analyse temporelle.
+- `threat_alerts` sert à regrouper plusieurs logs sous une alerte consolidée.
+- `firewall_rules` représente les règles de blocage ou d’isolement appliquées par le SOAR.
+- `action_audit_logs` garantit la traçabilité complète des actions automatisées ou manuelles.
+- `users` gère le RBAC (ADMIN / ANALYST / AUDITOR).
+
 ## Commandes utiles
 
 ```bash
