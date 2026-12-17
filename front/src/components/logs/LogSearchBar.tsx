@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Button, Input, Popover } from "antd";
+import { useId, useState, type FormEvent } from "react";
+import { Button, Input } from "antd";
 import { QuestionCircleOutlined, SearchOutlined } from "@ant-design/icons";
 
 interface LogSearchBarProps {
@@ -26,6 +26,8 @@ const SYNTAX_HELP = (
 
 export function LogSearchBar({ value, onSearch }: LogSearchBarProps) {
   const [draft, setDraft] = useState(value);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpId = useId();
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -53,18 +55,24 @@ export function LogSearchBar({ value, onSearch }: LogSearchBarProps) {
       <Button type="primary" size="large" htmlType="submit">
         Rechercher
       </Button>
-      <Popover
-        title="Syntaxe de recherche"
-        content={SYNTAX_HELP}
-        trigger="click"
-        placement="bottomRight"
+      {/* A disclosure rather than a popover: the help opens in the page flow,
+          so keyboard and screen reader users reach it right after the button. */}
+      <Button
+        size="large"
+        icon={<QuestionCircleOutlined />}
+        aria-label="Aide sur la syntaxe de recherche"
+        aria-expanded={helpOpen}
+        aria-controls={helpId}
+        onClick={() => setHelpOpen((open) => !open)}
+      />
+      <div
+        id={helpId}
+        hidden={!helpOpen}
+        className="basis-full rounded-md border border-border bg-surface p-4"
       >
-        <Button
-          size="large"
-          icon={<QuestionCircleOutlined />}
-          aria-label="Aide sur la syntaxe de recherche"
-        />
-      </Popover>
+        <p className="mb-2 font-semibold">Syntaxe de recherche</p>
+        {SYNTAX_HELP}
+      </div>
     </form>
   );
 }

@@ -25,11 +25,15 @@ const darkColors = {
   surfaceSunken: "#181c27",
   border: "#2d3446",
   borderStrong: "#3a4258",
+  /**
+   * Border of form controls (inputs, selects, checkboxes, buttons): 3:1
+   * against every surface, so their outline stays visible (WCAG 1.4.11).
+   */
+  borderControl: "#707b94",
   text: "#e6edf7",
   textMuted: "#94a3b8",
   textSubtle: "#8693ae",
   primary: "#25e8f3",
-  primaryStrong: "#13b6c2",
   /** Primary for text, links and focus rings on surfaces. */
   primaryLight: "#7cf0f7",
   /** Background with 10 % primary, for selected rows and the active link. */
@@ -66,11 +70,11 @@ const lightColors: Record<ColorName, string> = {
   surfaceSunken: "#eef1f6",
   border: "#e2e6ee",
   borderStrong: "#cdd3de",
+  borderControl: "#858fa3",
   text: "#1d2230",
   textMuted: "#5b6476",
   textSubtle: "#636c7f",
   primary: "#0a7480",
-  primaryStrong: "#075f69",
   primaryLight: "#0a7480",
   primaryTint: "#e3f4f6",
   primaryTintStrong: "#cbeaee",

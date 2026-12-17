@@ -11,7 +11,7 @@ un **back** (Python) et une partie **AI** (notebook Jupyter).
 
 ```
 STORMAI/
-├── .github/workflows/front.yml   # CI du front (format → lint → test → build)
+├── .github/workflows/front.yml   # CI du front (format → lint → types → test → build)
 ├── docker-compose.yml            # dev par défaut ; prod derrière --profile prod (TODO)
 ├── Makefile                      # raccourcis (dev ok ; prod/build/restart = TODO)
 ├── front/                        # app React + TS + Vite (voir ci-dessous)
@@ -51,8 +51,8 @@ Détails (architecture, mocks, branchement du back) : [`front/README.md`](front/
 | Données       | TanStack Query, React Router 7, MSW (mocks dev)   |
 | Tests         | Vitest + Testing Library (jsdom)                  |
 | Qualité       | ESLint + Prettier                                 |
-| Runtime       | Node 20 (voir `front/.nvmrc`)                     |
-| Conteneur dev | `node:20-alpine` via Docker Compose               |
+| Runtime       | Node 24 LTS (voir `front/.nvmrc`)                 |
+| Conteneur dev | `node:24-alpine` via Docker Compose               |
 
 ## Démarrage (dev)
 
@@ -90,21 +90,28 @@ docker compose down        # = make stop
 
 ## Scripts front (`front/package.json`)
 
-| Script                 | Rôle                                        |
-| ---------------------- | ------------------------------------------- |
-| `npm run dev`          | serveur de dev (HMR) sur le port 5173       |
-| `npm run build`        | typecheck (`tsc -b`) puis build de prod     |
-| `npm run preview`      | sert le build de prod localement            |
-| `npm run lint`         | ESLint                                      |
-| `npm test`             | tests Vitest (une passe)                    |
-| `npm run test:watch`   | tests en mode watch                         |
-| `npm run format`       | formate le code avec Prettier               |
-| `npm run format:check` | vérifie le formatage (utilisé par la CI)    |
+| Script                  | Rôle                                          |
+| ----------------------- | --------------------------------------------- |
+| `npm run dev`           | serveur de dev (HMR) sur le port 5173         |
+| `npm run build`         | typecheck (`tsc -b`) puis build de prod       |
+| `npm run preview`       | sert le build de prod localement              |
+| `npm run lint`          | ESLint (échoue aussi sur un avertissement)    |
+| `npm run typecheck`     | vérification des types (`tsc -b`)             |
+| `npm test`              | tests Vitest (une passe)                      |
+| `npm run test:watch`    | tests en mode watch                           |
+| `npm run test:coverage` | tests + couverture (rapport dans `coverage/`) |
+| `npm run format`        | formate le code avec Prettier                 |
+| `npm run format:check`  | vérifie le formatage (utilisé par la CI)      |
 
 ## Intégration continue
 
 `.github/workflows/front.yml` se déclenche sur push / PR touchant `front/**`.
-Il exécute, sur Node 20 : `npm ci` → `format:check` → `lint` → `test` → `build`.
+Il exécute, sur la version de Node de `front/.nvmrc` (24) : `npm ci` →
+`format:check` → `lint` → `typecheck` → `test:coverage` → `build`. Un nouveau
+push sur la même branche annule le run en cours, et le job s'arrête au bout de
+15 minutes.
+La couverture des tests s'affiche sur la page de résumé du run, et le rapport
+HTML se télécharge dans l'artefact `coverage-report`.
 
 > `npm ci` exige un `package-lock.json` commité. Pense à l'ajouter au dépôt
 > après le premier `npm install`.

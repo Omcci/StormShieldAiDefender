@@ -50,8 +50,10 @@ export function LogVolumeChart({
         : "HH:mm:ss";
 
   return (
-    <div className="flex items-end gap-6 border-b border-border px-4 py-3">
-      <div className="grid flex-none gap-0.5 text-12">
+    // Side by side from 640 px; on a phone the summary sits above the chart,
+    // which then gets the full width.
+    <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-end sm:gap-6">
+      <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 text-12 sm:grid sm:gap-0.5">
         <span className="text-text-muted">Volume</span>
         <span className="text-18 font-semibold tabular-nums">
           {formatNumber(total)}
@@ -66,7 +68,7 @@ export function LogVolumeChart({
       </div>
       {view === "table" ? (
         <Table<LogVolumeBucket>
-          className="min-w-0 flex-1"
+          className="min-w-0 sm:flex-1"
           size="small"
           rowKey="time"
           dataSource={histogram}
@@ -93,7 +95,7 @@ export function LogVolumeChart({
         />
       ) : (
         <figure
-          className="min-w-0 flex-1"
+          className="min-w-0 sm:flex-1"
           aria-label={`${plural(total, "ligne")} sur la période, ${plural(spikes, "pic anormal", "pics anormaux")}.`}
         >
           <ChartContainer height={64}>

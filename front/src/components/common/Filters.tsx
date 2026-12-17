@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Button, Card } from "antd";
-import { FilterOutlined } from "@ant-design/icons";
+import { DownOutlined, FilterOutlined } from "@ant-design/icons";
 import { cx } from "@/utils/cx";
 
 const labelClass = "text-12 font-medium text-text-muted";
@@ -26,7 +26,11 @@ export function FilteredLayout({
   );
 }
 
-/** The card holding a screen's filters, with its reset link. */
+/**
+ * The card holding a screen's filters, with its reset link. Below 992 px it
+ * sits above the results, so it starts folded: open, it would push the results
+ * a couple of screens down.
+ */
 export function FilterPanel({
   onReset,
   children,
@@ -34,14 +38,43 @@ export function FilterPanel({
   onReset: () => void;
   children: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  const title = (
+    <>
+      <FilterOutlined aria-hidden="true" /> Filtres
+    </>
+  );
+
   return (
     <Card
       size="small"
       className="[&_.ant-select]:w-full"
+      classNames={{ body: cx(!open && "max-lg:hidden") }}
       title={
-        <span className="inline-flex items-center gap-2">
-          <FilterOutlined aria-hidden="true" /> Filtres
-        </span>
+        // A heading, with the disclosure button inside it on small screens
+        // (the WAI-ARIA accordion pattern).
+        <h2>
+          <span className="inline-flex items-center gap-2 max-lg:hidden">
+            {title}
+          </span>
+          <button
+            type="button"
+            className="inline-flex cursor-pointer items-center gap-2 font-semibold lg:hidden"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {title}
+            <DownOutlined
+              aria-hidden="true"
+              className={cx(
+                "text-11 transition-transform duration-150",
+                open && "rotate-180",
+              )}
+            />
+          </button>
+        </h2>
       }
       extra={
         <Button type="link" size="small" onClick={onReset}>
@@ -49,7 +82,7 @@ export function FilterPanel({
         </Button>
       }
     >
-      {children}
+      <div id={bodyId}>{children}</div>
     </Card>
   );
 }

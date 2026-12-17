@@ -5,11 +5,15 @@ import { FilterFieldset, FilterPanel } from "@/components/common/Filters";
 import { LogLevelTag } from "@/components/common/LogLevelTag";
 import { LOG_LEVELS, LOG_PERIODS, logPeriodMeta } from "@/domain/logs";
 import { formatNumber } from "@/utils/format";
-import type { LogFilters } from "./useLogFilters";
+import type { LogFilters } from "@/domain/logFilters";
 
 interface LogFiltersPanelProps {
   filters: LogFilters;
   sourceCounts: LogList["sourceCounts"] | undefined;
+  /** The counts belong to the previous filters while the new ones load. */
+  countsStale: boolean;
+  /** The logs could not be loaded, so there are no counts to show. */
+  countsFailed: boolean;
   onChange: (patch: Partial<LogFilters>) => void;
   onReset: () => void;
 }
@@ -17,6 +21,8 @@ interface LogFiltersPanelProps {
 export function LogFiltersPanel({
   filters,
   sourceCounts,
+  countsStale,
+  countsFailed,
   onChange,
   onReset,
 }: LogFiltersPanelProps) {
@@ -62,9 +68,18 @@ export function LogFiltersPanel({
 
       <FilterFieldset legend="Source">
         {!sourceOptions ? (
-          <Skeleton active title={false} paragraph={{ rows: 3 }} />
+          countsFailed ? (
+            <span className="text-13 text-text-muted">
+              Sources indisponibles.
+            </span>
+          ) : (
+            <Skeleton active title={false} paragraph={{ rows: 3 }} />
+          )
         ) : sourceOptions.length ? (
+          // While the next filters load, the list stays in place (it is being
+          // clicked) and only the counts are dimmed.
           <Checkbox.Group<string>
+            aria-busy={countsStale}
             value={filters.sourceIds}
             onChange={(sourceIds) => onChange({ sourceIds })}
             options={sourceOptions.map((source) => ({
@@ -72,7 +87,10 @@ export function LogFiltersPanel({
               label: (
                 <span className="inline-flex w-42.5 justify-between gap-3">
                   <span className="truncate">{source.name}</span>{" "}
-                  <span className="font-mono text-11 text-text-muted">
+                  <span
+                    className="font-mono text-11 text-text-muted"
+                    data-stale={countsStale}
+                  >
                     {formatNumber(source.count)}
                   </span>
                 </span>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Input, type InputRef } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
-import { logsUrl } from "@/components/logs/useLogFilters";
+import { logsUrl } from "@/app/urlFilters";
 
 /** Top-bar search: Ctrl/⌘ + K focuses it, Enter opens the matching logs. */
 export function GlobalSearch() {
@@ -25,7 +25,7 @@ export function GlobalSearch() {
     event.preventDefault();
     const q = value.trim();
     if (!q) return;
-    navigate(logsUrl({ q }));
+    void navigate(logsUrl({ q }));
     setValue("");
     inputRef.current?.blur();
   };

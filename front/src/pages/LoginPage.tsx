@@ -91,7 +91,7 @@ export default function LoginPage() {
           <Form<LoginCredentials>
             layout="vertical"
             requiredMark={false}
-            onFinish={onFinish}
+            onFinish={(credentials) => void onFinish(credentials)}
             // Off by default: SOC consoles often run on shared workstations.
             initialValues={{ remember: false }}
             disabled={submitting}

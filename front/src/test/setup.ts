@@ -43,11 +43,45 @@ class ResizeObserverStub implements ResizeObserver {
 window.ResizeObserver = ResizeObserverStub;
 
 // jsdom throws "Not implemented" for pseudo-elements (AntD measures scrollbars).
-const { getComputedStyle } = window;
+const getComputedStyle = window.getComputedStyle.bind(window);
 window.getComputedStyle = (element: Element) => getComputedStyle(element);
 
 window.scrollTo = () => undefined;
 Element.prototype.scrollIntoView = () => undefined;
+
+// Node's BroadcastChannel reaches every worker thread of the process, so a
+// sign-out announced in one test file could sign out the pages of another.
+// This one only links the channels of the current file, like the tabs of one
+// browser.
+class FileBroadcastChannel extends EventTarget implements BroadcastChannel {
+  private static open = new Set<FileBroadcastChannel>();
+  onmessage: BroadcastChannel["onmessage"] = null;
+  onmessageerror: BroadcastChannel["onmessageerror"] = null;
+
+  constructor(readonly name: string) {
+    super();
+    FileBroadcastChannel.open.add(this);
+  }
+
+  postMessage(message: unknown) {
+    for (const other of FileBroadcastChannel.open) {
+      if (other === this || other.name !== this.name) continue;
+      // Delivered asynchronously, as by the browser.
+      setTimeout(() => {
+        const event = new MessageEvent("message", {
+          data: structuredClone(message),
+        });
+        other.onmessage?.call(other, event);
+        other.dispatchEvent(event);
+      });
+    }
+  }
+
+  close() {
+    FileBroadcastChannel.open.delete(this);
+  }
+}
+globalThis.BroadcastChannel = FileBroadcastChannel;
 
 // --- Mock API (same handlers as the dev server) -----------------------------
 

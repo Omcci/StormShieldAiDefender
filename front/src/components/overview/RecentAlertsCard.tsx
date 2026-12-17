@@ -5,6 +5,7 @@ import { RightOutlined } from "@ant-design/icons";
 import { useAlerts } from "@/api/alerts";
 import { paths } from "@/app/paths";
 import { getAlertColumns } from "@/components/alerts/alertColumns";
+import { CardTitle } from "@/components/common/CardTitle";
 import { QueryState } from "@/components/feedback/QueryState";
 import { OPEN_STATUSES } from "@/domain/alerts";
 
@@ -21,7 +22,7 @@ export function RecentAlertsCard() {
 
   return (
     <Card
-      title="Alertes récentes"
+      title={<CardTitle>Alertes récentes</CardTitle>}
       extra={
         <Link
           to={paths.alerts}

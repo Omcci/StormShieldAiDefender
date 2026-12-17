@@ -1,11 +1,11 @@
-import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router";
 import type { AlertSort, AlertStatus, Severity } from "@/api/types";
-import { paths } from "@/app/paths";
-import { isAlertStatus, OPEN_STATUSES } from "@/domain/alerts";
-import { isSeverity } from "@/domain/severity";
+import { isAlertStatus, OPEN_STATUSES } from "./alerts";
+import { isSeverity } from "./severity";
 
-/** Alert filters, stored in the URL so views can be shared and bookmarked. */
+/**
+ * Alert filters, stored in the URL so views can be shared and bookmarked (see
+ * src/app/urlFilters.ts for the links and the hook).
+ */
 export interface AlertFilters {
   severity?: Severity;
   /**
@@ -66,48 +66,4 @@ export function serializeAlertFilters(filters: AlertFilters): URLSearchParams {
   if (filters.sort !== DEFAULT_SORT) params.set("sort", filters.sort);
   if (filters.page > 1) params.set("page", String(filters.page));
   return params;
-}
-
-/**
- * Builds a link to the alerts screen with these filters, the others keeping
- * their defaults. Together with the hook below, it is the only code that knows
- * the URL format.
- */
-export function alertsUrl(patch: Partial<AlertFilters> = {}): string {
-  const params = serializeAlertFilters({
-    ...parseAlertFilters(new URLSearchParams()),
-    ...patch,
-  });
-  const search = params.toString();
-  return search ? `${paths.alerts}?${search}` : paths.alerts;
-}
-
-export function useAlertFilters() {
-  const [params, setParams] = useSearchParams();
-  const filters = useMemo(() => parseAlertFilters(params), [params]);
-
-  /**
-   * Any change other than the page number goes back to page 1. `replace`
-   * updates the URL without adding a history entry.
-   */
-  const update = useCallback(
-    (patch: Partial<AlertFilters>, { replace = false } = {}) =>
-      setParams(
-        (current) =>
-          serializeAlertFilters({
-            ...parseAlertFilters(current),
-            page: 1,
-            ...patch,
-          }),
-        { replace },
-      ),
-    [setParams],
-  );
-
-  const reset = useCallback(
-    () => setParams(new URLSearchParams()),
-    [setParams],
-  );
-
-  return { filters, update, reset };
 }

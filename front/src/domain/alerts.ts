@@ -1,4 +1,5 @@
 import type { Alert, AlertStatus, AlertUpdate } from "@/api/types";
+import { plural } from "@/utils/format";
 import { lookup } from "@/utils/lookup";
 
 export const ALERT_STATUSES = [
@@ -60,11 +61,47 @@ export const alertActionChanges: Record<
 };
 
 /**
- * Past participle used in the confirmation message, as in "3 alertes résolues".
+ * Confirmation of an action, singular and plural, for `plural()`:
+ * "1 alerte rouverte", "3 alertes rouvertes".
  */
-export const alertActionDoneLabel: Record<AlertAction, string> = {
-  take: "prise(s) en charge",
-  resolve: "marquée(s) comme résolue(s)",
-  false_positive: "classée(s) en faux positif",
-  reopen: "rouverte(s)",
+export const alertActionDone: Record<AlertAction, readonly [string, string]> = {
+  take: ["alerte prise en charge", "alertes prises en charge"],
+  resolve: ["alerte marquée comme résolue", "alertes marquées comme résolues"],
+  false_positive: [
+    "alerte classée en faux positif",
+    "alertes classées en faux positifs",
+  ],
+  reopen: ["alerte rouverte", "alertes rouvertes"],
 };
+
+/**
+ * Confirmation asked before a bulk action that takes the alerts out of the
+ * open list (with one click, many alerts would leave the analyst's view).
+ * Undefined when the action needs none.
+ */
+export function bulkActionConfirmation(
+  action: AlertAction,
+  count: number,
+): { title: string; content: string; okText: string } | undefined {
+  const many = count > 1;
+  const content = many
+    ? "Elles quitteront la liste des alertes ouvertes. Le filtre « Statut » permet de les retrouver et de les rouvrir."
+    : "Elle quittera la liste des alertes ouvertes. Le filtre « Statut » permet de la retrouver et de la rouvrir.";
+  if (action === "resolve") {
+    const done = many ? "résolues" : "résolue";
+    return {
+      title: `Marquer ${plural(count, "alerte")} comme ${done} ?`,
+      content,
+      okText: `Marquer comme ${done}`,
+    };
+  }
+  if (action === "false_positive") {
+    const done = many ? "faux positifs" : "faux positif";
+    return {
+      title: `Classer ${plural(count, "alerte")} en ${done} ?`,
+      content,
+      okText: `Classer en ${done}`,
+    };
+  }
+  return undefined;
+}

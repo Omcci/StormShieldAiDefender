@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { App } from "antd";
 import { getErrorMessage } from "@/api/client";
 import { downloadCsv, type CsvCell } from "@/utils/csv";
@@ -28,12 +28,15 @@ export function useCsvExport<T>({
   done,
 }: CsvExportOptions<T>) {
   const { message } = App.useApp();
-  const [exporting, setExporting] = useState(false);
+  // A mutation, although it only reads: it runs on demand, and its errors go
+  // through the mutation cache, where a 401 signs the user out (AuthProvider).
+  const { mutateAsync, isPending: exporting } = useMutation({
+    mutationFn: fetchRows,
+  });
 
   const exportCsv = async () => {
-    setExporting(true);
     try {
-      const { items, total } = await fetchRows();
+      const { items, total } = await mutateAsync();
       downloadCsv(
         `${filename}-${dayjs().format("YYYYMMDD-HHmmss")}.csv`,
         headers,
@@ -50,8 +53,6 @@ export function useCsvExport<T>({
       }
     } catch (exportError) {
       message.error(getErrorMessage(exportError));
-    } finally {
-      setExporting(false);
     }
   };
 

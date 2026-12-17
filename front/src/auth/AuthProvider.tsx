@@ -98,13 +98,15 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   }, []);
 
   const logout = useCallback(async () => {
-    // Sign out locally even when the backend can't be reached, but report
-    // whether it confirmed: on a shared workstation, that matters.
+    // Sign out locally first, so a stalled backend never leaves the user stuck
+    // in the app (the session cookie is still sent with the request below).
+    // Then report whether the backend confirmed: on a shared workstation, that
+    // matters. A 401 means its session had already ended.
+    endSession();
     const closedOnServer = await authApi.logout().then(
       () => true,
-      () => false,
+      (error: unknown) => isUnauthorized(error),
     );
-    endSession();
     return { closedOnServer };
   }, [endSession]);
 

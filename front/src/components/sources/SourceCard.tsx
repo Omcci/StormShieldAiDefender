@@ -4,7 +4,7 @@ import { ClockCircleOutlined, RightOutlined } from "@ant-design/icons";
 import type { Source } from "@/api/types";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { IconBadge } from "@/components/common/IconBadge";
-import { logsUrl } from "@/components/logs/useLogFilters";
+import { logsUrl } from "@/app/urlFilters";
 import { StatusDot } from "@/components/common/StatusDot";
 import {
   getSourceKindMeta,
@@ -39,7 +39,7 @@ export function SourceCard({ source, toggling, onToggle }: SourceCardProps) {
       role="group"
     >
       <div className="flex items-start gap-3">
-        <IconBadge icon={<Icon />} size={36} />
+        <IconBadge icon={<Icon />} />
         <div className="min-w-0 flex-1">
           <h2
             id={`source-${source.id}`}

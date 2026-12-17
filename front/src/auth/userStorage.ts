@@ -85,14 +85,21 @@ function isAuthEvent(value: unknown): value is AuthEvent {
   );
 }
 
-const hasChannel = () => typeof BroadcastChannel !== "undefined";
+/**
+ * One channel per tab, used both to send and to listen: a BroadcastChannel
+ * never receives its own messages, so a tab is not told about what it did
+ * itself. Undefined where the browser has no BroadcastChannel.
+ */
+let tabChannel: BroadcastChannel | undefined;
+function getTabChannel() {
+  if (typeof BroadcastChannel === "undefined") return undefined;
+  tabChannel ??= new BroadcastChannel(CHANNEL);
+  return tabChannel;
+}
 
 /** Tells the other tabs (never this one) that the session changed. */
 export function announceAuthEvent(event: AuthEvent): void {
-  if (!hasChannel()) return;
-  const channel = new BroadcastChannel(CHANNEL);
-  channel.postMessage(event);
-  channel.close();
+  getTabChannel()?.postMessage(event);
 }
 
 /**
@@ -103,10 +110,11 @@ export function announceAuthEvent(event: AuthEvent): void {
 export function subscribeToAuthEvents(
   onEvent: (event: AuthEvent) => void,
 ): () => void {
-  if (!hasChannel()) return () => undefined;
-  const channel = new BroadcastChannel(CHANNEL);
-  channel.onmessage = (message: MessageEvent<unknown>) => {
+  const channel = getTabChannel();
+  if (!channel) return () => undefined;
+  const onMessage = (message: MessageEvent<unknown>) => {
     if (isAuthEvent(message.data)) onEvent(message.data);
   };
-  return () => channel.close();
+  channel.addEventListener("message", onMessage);
+  return () => channel.removeEventListener("message", onMessage);
 }

@@ -3,7 +3,7 @@ import {
   ArrowUpOutlined,
   MinusOutlined,
 } from "@ant-design/icons";
-import { colors, statusColors } from "@/theme/tokens";
+import { colors } from "@/theme/tokens";
 import { formatDelta } from "@/utils/format";
 
 interface DeltaProps {
@@ -22,9 +22,9 @@ export function Delta({ value, increaseIs = "good", suffix }: DeltaProps) {
   const up = value > 0;
   const good = up === (increaseIs === "good");
   // Text colors of the current mode: the status palette itself is too light
-  // for text on a white card.
+  // for text on a white card, and its neutral gray too dark on a night card.
   const color = flat
-    ? statusColors.neutral
+    ? colors.textMuted
     : good
       ? colors.success
       : colors.seriousText;

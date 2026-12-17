@@ -1,16 +1,10 @@
 import type { ReactNode } from "react";
 
-interface IconBadgeProps {
-  icon: ReactNode;
-  size?: number;
-}
-
 /** Decorative square icon next to a source or model name. */
-export function IconBadge({ icon, size = 32 }: IconBadgeProps) {
+export function IconBadge({ icon }: { icon: ReactNode }) {
   return (
     <span
-      className="inline-grid shrink-0 place-items-center rounded-md border border-border bg-surface-raised text-text-muted"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.45) }}
+      className="text-16 inline-grid size-9 shrink-0 place-items-center rounded-md border border-border bg-surface-raised text-text-muted"
       aria-hidden="true"
     >
       {icon}

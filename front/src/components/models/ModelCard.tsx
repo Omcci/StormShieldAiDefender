@@ -1,4 +1,4 @@
-import { Button, Card, Popconfirm, Progress } from "antd";
+import { App, Button, Card, Progress } from "antd";
 import {
   LineChartOutlined,
   ReloadOutlined,
@@ -28,8 +28,21 @@ export function ModelCard({
   onShowHistory,
   onRetrain,
 }: ModelCardProps) {
+  const { modal } = App.useApp();
   const { icon: Icon } = getModelVisual(model.id);
   const isTraining = model.status === "training";
+
+  // A modal dialog rather than a Popconfirm: it takes the keyboard focus,
+  // keeps it inside, closes with Esc and gives it back to the button.
+  const confirmRetrain = () => {
+    modal.confirm({
+      title: `Réentraîner « ${model.name} » ?`,
+      content: "La version actuelle reste en service pendant l'entraînement.",
+      okText: "Lancer",
+      cancelText: "Annuler",
+      onOk: onRetrain,
+    });
+  };
 
   return (
     <Card
@@ -41,7 +54,7 @@ export function ModelCard({
       )}
     >
       <div className="flex items-start gap-3">
-        <IconBadge icon={<Icon />} size={36} />
+        <IconBadge icon={<Icon />} />
         <div className="min-w-0 flex-1">
           <h2 className="text-14 leading-[1.35] font-semibold">{model.name}</h2>
           <p className="mt-0.5 text-12 text-text-muted">
@@ -51,14 +64,16 @@ export function ModelCard({
         <ModelStatusTag status={model.status} />
       </div>
 
-      <dl className="mt-5 grid gap-2.5">
+      {/* One grid for all rows (subgrid), so the bars line up whatever the
+          width of the scores. */}
+      <dl className="mt-5 grid grid-cols-[72px_minmax(0,1fr)_auto] gap-x-3 gap-y-2.5">
         {MODEL_METRICS.map(({ key, label }) => {
           const value = model.metrics[key];
           const below = value < model.driftThreshold;
           return (
             <div
               key={label}
-              className="grid grid-cols-[72px_1fr_40px] items-center gap-3"
+              className="col-span-3 grid grid-cols-subgrid items-center"
             >
               <dt className="text-13 text-text-muted">{label}</dt>
               <dd aria-hidden="true">
@@ -73,8 +88,8 @@ export function ModelCard({
               </dd>
               <dd
                 className={cx(
-                  "text-right font-semibold tabular-nums",
-                  below && "inline-flex items-center gap-1 text-serious-text",
+                  "flex items-center justify-end gap-1 font-semibold tabular-nums",
+                  below && "text-serious-text",
                 )}
               >
                 {below && <WarningFilled aria-hidden="true" />}
@@ -132,23 +147,15 @@ export function ModelCard({
           >
             Historique
           </Button>
-          <Popconfirm
-            title="Réentraîner ce modèle ?"
-            description="La version actuelle reste en service pendant l'entraînement."
-            okText="Lancer"
-            cancelText="Annuler"
-            onConfirm={onRetrain}
+          <Button
+            type="primary"
+            icon={<ReloadOutlined />}
             disabled={isTraining}
+            loading={retraining}
+            onClick={confirmRetrain}
           >
-            <Button
-              type="primary"
-              icon={<ReloadOutlined />}
-              disabled={isTraining}
-              loading={retraining}
-            >
-              Réentraîner
-            </Button>
-          </Popconfirm>
+            Réentraîner
+          </Button>
         </div>
       </div>
     </Card>

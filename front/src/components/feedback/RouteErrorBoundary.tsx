@@ -14,7 +14,8 @@ export function RouteErrorBoundary() {
     <Result
       // An icon rather than AntD's stock illustration.
       status="error"
-      title="Une erreur est survenue"
+      // The h1 of the screen it replaces.
+      title={<h1>Une erreur est survenue</h1>}
       subTitle="L'écran n'a pas pu s'afficher. Rechargez la page ; si le problème persiste, contactez l'équipe plateforme."
       extra={
         // A full reload resets any broken state.

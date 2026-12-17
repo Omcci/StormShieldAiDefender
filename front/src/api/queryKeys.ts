@@ -7,6 +7,7 @@ import type { AlertQuery, HistoryRange, LogQuery, TimeRange } from "./types";
 export const queryKeys = {
   alerts: {
     all: ["alerts"] as const,
+    lists: ["alerts", "list"] as const,
     list: (query: AlertQuery) => ["alerts", "list", query] as const,
     types: ["alerts", "types"] as const,
   },

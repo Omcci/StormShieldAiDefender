@@ -37,6 +37,19 @@ describe("LogsPage", () => {
     });
   });
 
+  it("opens the query syntax help in the page flow", async () => {
+    const { user } = renderRoute("/logs");
+    const toggle = await screen.findByRole("button", {
+      name: "Aide sur la syntaxe de recherche",
+    });
+    expect(screen.queryByText("Syntaxe de recherche")).not.toBeVisible();
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Syntaxe de recherche")).toBeVisible();
+  });
+
   it("reads filters from the URL", async () => {
     renderRoute("/logs?level=critical&period=24h&size=25");
 

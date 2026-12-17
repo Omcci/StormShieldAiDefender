@@ -2,6 +2,22 @@ import { theme, type ThemeConfig } from "antd";
 import { fonts, palettes, type ColorMode } from "./tokens";
 
 /**
+ * AntD tags draw their text in shade 7 of a palette on shade 1, and solid tags
+ * in white on shade 6. With the STORM AI backgrounds, a few of these pairs fall
+ * below 4.5:1, so they take the closest shade of the same palette that passes
+ * (antdTheme.test.ts checks every tag color the app uses).
+ */
+const tagShades: Record<ColorMode, Record<string, string>> = {
+  dark: { geekblue7: "#7f9ef3", purple7: "#ab7ae0" },
+  light: {
+    gold7: "#874d00",
+    green7: "#237804",
+    orange7: "#ad4e00",
+    red6: "#cf1322",
+  },
+};
+
+/**
  * AntD theme for one color mode: AntD's dark or default algorithm, with the
  * STORM AI colors of that mode (see tokens.ts). AntD computes hover and
  * pressed shades from these values, so it gets hex colors, not the CSS
@@ -24,12 +40,19 @@ function createAntdTheme(mode: ColorMode): ThemeConfig {
       colorBgLayout: colors.bg,
       colorBgContainer: colors.surface,
       colorBgElevated: colors.surfaceOverlay,
-      colorBorder: colors.borderStrong,
+      // Outline of inputs, selects, checkboxes and default buttons.
+      colorBorder: colors.borderControl,
       colorBorderSecondary: colors.border,
       colorTextBase: colors.text,
       colorText: colors.text,
       colorTextSecondary: colors.textMuted,
       colorTextTertiary: colors.textSubtle,
+      // Placeholders such as "Toutes les sources" carry information, so they
+      // keep the 4.5:1 of body text instead of AntD's 25 % opacity.
+      colorTextPlaceholder: colors.textMuted,
+      // Keyboard focus ring of every AntD control (AntD derives a low-contrast
+      // shade otherwise: 1.9:1 at night).
+      colorPrimaryBorder: colors.primaryLight,
       fontFamily: fonts.sans,
       fontFamilyCode: fonts.mono,
       // Small radii, as in most professional tools.
@@ -46,6 +69,7 @@ function createAntdTheme(mode: ColorMode): ThemeConfig {
         colorPrimaryBgHover: colors.primaryTintStrong,
         colorInfoBg: colors.primaryTint,
       }),
+      ...tagShades[mode],
     },
     components: {
       Layout: {

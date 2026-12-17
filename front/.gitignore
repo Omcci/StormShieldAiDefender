@@ -5,6 +5,9 @@ node_modules/
 dist/
 .vite/
 
+# Test coverage report (npm run test:coverage)
+coverage/
+
 # Local env
 .env
 .env.*

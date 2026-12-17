@@ -1,6 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { failApi } from "@/test/api";
+import { HttpResponse } from "msw";
+import { failApi, mockApi } from "@/test/api";
 import { readMockSession } from "@/mocks/session";
 import { renderRoute, testUser } from "@/test/render";
 import { storeUser, type AuthEvent } from "./userStorage";
@@ -58,6 +59,40 @@ describe("session", () => {
         /le serveur n'a pas confirmé la fin de la session/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("does not warn when the backend's session had already ended", async () => {
+    failApi("post", "/auth/logout", { status: 401 });
+    const { user } = renderRoute("/");
+
+    await signOutFromAccountMenu(user);
+
+    expect(await loginHeading()).toBeInTheDocument();
+    expect(
+      screen.queryByText(/le serveur n'a pas confirmé/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("signs out at once, even while the backend is slow to confirm", async () => {
+    let confirm: (() => void) | undefined;
+    mockApi(
+      "post",
+      "/auth/logout",
+      () =>
+        new Promise((resolve) => {
+          confirm = () => resolve(new HttpResponse(null, { status: 200 }));
+        }),
+    );
+    const { user } = renderRoute("/");
+
+    await signOutFromAccountMenu(user);
+
+    expect(await loginHeading()).toBeInTheDocument();
+    confirm?.(); // an empty 200 counts as a confirmation
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(
+      screen.queryByText(/le serveur n'a pas confirmé/),
+    ).not.toBeInTheDocument();
   });
 
   it("follows a sign-out made in another tab", async () => {

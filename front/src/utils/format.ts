@@ -21,6 +21,14 @@ const score = new Intl.NumberFormat(LOCALE, {
   maximumFractionDigits: 2,
 });
 
+/**
+ * ISO 8601 with milliseconds and the UTC offset, for exports:
+ * "2026-12-17T09:41:07.250+01:00". dayjs's default format drops the
+ * milliseconds, which tell apart events of the same second.
+ */
+export const formatIsoTimestamp = (value: string) =>
+  dayjs(value).format("YYYY-MM-DDTHH:mm:ss.SSSZ");
+
 /** 28640 → "28 640" */
 export const formatNumber = (value: number) => integer.format(value);
 

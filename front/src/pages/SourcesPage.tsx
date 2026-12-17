@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, Col, Empty, Input, Row, Select } from "antd";
+import { App, Button, Card, Col, Empty, Input, Row, Select } from "antd";
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import {
   usePendingSourceToggles,
@@ -49,11 +49,29 @@ export default function SourcesPage() {
   } = useSourceFilters(sources);
   const [adding, setAdding] = useState(false);
 
-  const onToggle = (id: string, name: string, enabled: boolean) =>
-    notify(
-      toggleSource({ id, enabled }),
-      `Collecte ${enabled ? "activée" : "désactivée"} : ${name}.`,
-    );
+  const { modal } = App.useApp();
+  const onToggle = (id: string, name: string, enabled: boolean) => {
+    const toggle = () =>
+      void notify(
+        toggleSource({ id, enabled }),
+        `Collecte ${enabled ? "activée" : "désactivée"} : ${name}.`,
+      );
+    if (enabled) {
+      toggle();
+      return;
+    }
+    // Turning collection off blinds detection on that source: ask first.
+    modal.confirm({
+      title: `Désactiver la collecte de « ${name} » ?`,
+      content:
+        "Ses événements ne seront plus collectés ni analysés jusqu'à sa réactivation.",
+      okText: "Désactiver",
+      okButtonProps: { danger: true },
+      cancelText: "Annuler",
+      // Closes at once: the switch shows the change while the backend confirms.
+      onOk: toggle,
+    });
+  };
 
   return (
     <>
@@ -124,7 +142,7 @@ export default function SourcesPage() {
                     source={source}
                     toggling={pendingToggles.includes(source.id)}
                     onToggle={(enabled) =>
-                      void onToggle(source.id, source.name, enabled)
+                      onToggle(source.id, source.name, enabled)
                     }
                   />
                 </Col>

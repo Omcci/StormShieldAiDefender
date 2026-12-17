@@ -1,9 +1,5 @@
-import { OPEN_STATUSES } from "@/domain/alerts";
-import {
-  alertsUrl,
-  parseAlertFilters,
-  serializeAlertFilters,
-} from "./useAlertFilters";
+import { OPEN_STATUSES } from "./alerts";
+import { parseAlertFilters, serializeAlertFilters } from "./alertFilters";
 
 const parse = (search: string) =>
   parseAlertFilters(new URLSearchParams(search));
@@ -40,13 +36,5 @@ describe("alert filters in the URL", () => {
     const search =
       "severity=critical&status=resolved&source=vpn-gw&assignee=me&sort=severity&page=3";
     expect(serializeAlertFilters(parse(search)).toString()).toBe(search);
-  });
-
-  it("builds links to a filtered alerts screen", () => {
-    expect(alertsUrl()).toBe("/alertes");
-    expect(alertsUrl({ statuses: ["new"] })).toBe("/alertes?status=new");
-    expect(alertsUrl({ severity: "critical" })).toBe(
-      "/alertes?severity=critical",
-    );
   });
 });

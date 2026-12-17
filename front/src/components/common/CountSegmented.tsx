@@ -37,7 +37,7 @@ export function CountSegmented<T extends string>({
           <span className="inline-flex items-center gap-1.5 px-0.5 font-medium">
             {option.color && <StatusDot color={option.color} />}
             {option.label}{" "}
-            <span className="min-w-5.5 rounded-full bg-text/8 px-1.5 text-center text-11 leading-4.5 font-semibold tabular-nums">
+            <span className="min-w-5.5 rounded-full bg-text/8 px-1.5 text-center text-11 leading-4.5 font-semibold text-text tabular-nums">
               {option.count ?? "–"}
             </span>
           </span>

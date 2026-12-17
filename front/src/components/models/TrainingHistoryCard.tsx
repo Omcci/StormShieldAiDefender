@@ -6,6 +6,7 @@ import {
   ChartViewToggle,
   type ChartView,
 } from "@/components/charts/ChartViewToggle";
+import { CardTitle } from "@/components/common/CardTitle";
 import { QueryState } from "@/components/feedback/QueryState";
 import { MODEL_METRICS } from "@/domain/models";
 import dayjs from "@/utils/dayjs";
@@ -59,14 +60,14 @@ export function TrainingHistoryCard({
   return (
     <Card
       id={id}
-      title="Historique d'entraînement"
+      title={<CardTitle>Historique d&apos;entraînement</CardTitle>}
       extra={
-        <div className="flex flex-wrap items-center justify-end gap-2 py-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Select
             value={modelId}
             onChange={onModelChange}
             aria-label="Modèle"
-            className="min-w-60"
+            className="w-60 max-w-full"
             popupMatchSelectWidth={false}
             options={models.map((candidate) => ({
               value: candidate.id,

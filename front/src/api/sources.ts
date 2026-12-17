@@ -4,9 +4,10 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { z } from "zod/mini";
 import { api } from "./client";
 import { mutationKeys, queryKeys } from "./queryKeys";
-import type { NewSource, Source } from "./types";
+import { sourceSchema, type NewSource, type Source } from "./types";
 
 /**
  * @param live Polls every 15 s. Turn it off when only the list is needed, such
@@ -16,7 +17,8 @@ export function useSources({ live = true } = {}) {
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: queryKeys.sources.list,
-    queryFn: ({ signal }) => api.get<Source[]>("/sources", undefined, signal),
+    queryFn: ({ signal }) =>
+      api.get("/sources", z.array(sourceSchema), undefined, signal),
     // Polling pauses while a toggle is pending, because a poll answered before
     // the PATCH would flip the switch back. It resumes with the refetch that
     // follows the last toggle.
@@ -55,7 +57,9 @@ export function useToggleSource() {
   return useMutation({
     mutationKey: mutationKeys.toggleSource,
     mutationFn: ({ id, enabled }: SourceToggle) =>
-      api.patch<Source>(`/sources/${encodeURIComponent(id)}`, { enabled }),
+      api.patch(`/sources/${encodeURIComponent(id)}`, sourceSchema, {
+        enabled,
+      }),
     onMutate: async ({ id, enabled }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.sources.list });
       const previous = queryClient
@@ -102,7 +106,8 @@ export function usePendingSourceToggles(): string[] {
 export function useCreateSource() {
   const invalidate = useInvalidateSourceViews();
   return useMutation({
-    mutationFn: (source: NewSource) => api.post<Source>("/sources", source),
+    mutationFn: (source: NewSource) =>
+      api.post("/sources", sourceSchema, source),
     onSuccess: invalidate,
   });
 }

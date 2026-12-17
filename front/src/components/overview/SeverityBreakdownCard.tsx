@@ -2,9 +2,10 @@ import { Card } from "antd";
 import { Link } from "react-router";
 import { Pie, PieChart, Tooltip } from "recharts";
 import type { SeverityCounts } from "@/api/types";
-import { alertsUrl } from "@/components/alerts/useAlertFilters";
+import { alertsUrl } from "@/app/urlFilters";
 import { ChartContainer } from "@/components/charts/ChartContainer";
 import { ChartTooltip } from "@/components/charts/ChartTooltip";
+import { CardTitle } from "@/components/common/CardTitle";
 import { SEVERITIES, severityMeta } from "@/domain/severity";
 import { colors } from "@/theme/tokens";
 import { formatShare, plural } from "@/utils/format";
@@ -30,7 +31,7 @@ export function SeverityBreakdownCard({
   return (
     <Card
       className="h-full"
-      title="Sévérité"
+      title={<CardTitle>Sévérité</CardTitle>}
       extra={
         <span className="text-12 text-text-muted">
           {plural(total, "alerte ouverte", "alertes ouvertes")}

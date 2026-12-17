@@ -1,11 +1,12 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import { queryKeys } from "./queryKeys";
-import type { LogList, LogQuery } from "./types";
+import { logListSchema, type LogQuery } from "./types";
 
 function fetchLogs(query: LogQuery, signal?: AbortSignal) {
-  return api.get<LogList>(
+  return api.get(
     "/logs",
+    logListSchema,
     {
       q: query.q || undefined,
       sourceId: query.sourceIds, // one `sourceId` per source, as on /alerts
@@ -19,7 +20,7 @@ function fetchLogs(query: LogQuery, signal?: AbortSignal) {
 }
 
 /** Export size limit: the backend caps pageSize at this value. */
-export const LOG_EXPORT_LIMIT = 5000;
+const LOG_EXPORT_LIMIT = 5000;
 
 /** Fetches up to LOG_EXPORT_LIMIT matching lines, bypassing the cache. */
 export function fetchLogsForExport(query: LogQuery) {

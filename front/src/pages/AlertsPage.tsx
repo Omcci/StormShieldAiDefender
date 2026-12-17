@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Button } from "antd";
+import { App, Button } from "antd";
 import { DownloadOutlined } from "@ant-design/icons";
 import {
   fetchAlertsForExport,
@@ -8,27 +8,28 @@ import {
   useUpdateAlerts,
 } from "@/api/alerts";
 import type { AlertQuery } from "@/api/types";
+import { useAlertFilters } from "@/app/urlFilters";
 import { useCurrentUser } from "@/auth/useAuth";
 import { AlertFiltersPanel } from "@/components/alerts/AlertFiltersPanel";
 import { AlertsTable } from "@/components/alerts/AlertsTable";
 import { BulkActionsBar } from "@/components/alerts/BulkActionsBar";
 import { SeverityFilter } from "@/components/alerts/SeverityFilter";
-import { useAlertFilters } from "@/components/alerts/useAlertFilters";
 import { FilteredLayout } from "@/components/common/Filters";
 import { PageHeader } from "@/components/common/PageHeader";
 import { QueryState } from "@/components/feedback/QueryState";
 import {
   alertActionChanges,
-  alertActionDoneLabel,
+  alertActionDone,
+  bulkActionConfirmation,
   getAlertStatusMeta,
   type AlertAction,
 } from "@/domain/alerts";
 import { getSeverityMeta } from "@/domain/severity";
 import { useActionFeedback } from "@/hooks/useActionFeedback";
 import { useCsvExport } from "@/hooks/useCsvExport";
+import { useFocusFallback } from "@/hooks/useFocusFallback";
 import { usePageInRange } from "@/hooks/usePageInRange";
-import dayjs from "@/utils/dayjs";
-import { plural } from "@/utils/format";
+import { formatIsoTimestamp, plural } from "@/utils/format";
 
 const PAGE_SIZE = 20;
 
@@ -85,11 +86,13 @@ export default function AlertsPage() {
     [view],
   );
 
+  const { fallbackRef, watchFocus } = useFocusFallback<HTMLDivElement>();
   const runAction = useCallback(
     async (ids: string[], action: AlertAction) => {
+      watchFocus();
       const done = await notify(
         updateAlerts({ ids, ...alertActionChanges[action] }),
-        `${plural(ids.length, "alerte")} ${alertActionDoneLabel[action]}.`,
+        `${plural(ids.length, ...alertActionDone[action])}.`,
       );
       if (done) {
         setSelection((current) => ({
@@ -98,8 +101,24 @@ export default function AlertsPage() {
         }));
       }
     },
-    [updateAlerts, notify],
+    [updateAlerts, notify, watchFocus],
   );
+
+  const { modal } = App.useApp();
+  const runBulkAction = (action: AlertAction) => {
+    const ids = selectedIds;
+    const confirmation = bulkActionConfirmation(action, ids.length);
+    if (!confirmation) {
+      void runAction(ids, action);
+      return;
+    }
+    modal.confirm({
+      ...confirmation,
+      cancelText: "Annuler",
+      // The dialog stays open, its button spinning, until the action is done.
+      onOk: () => runAction(ids, action),
+    });
+  };
 
   const { exporting, exportCsv } = useCsvExport({
     filename: "storm-ai-alertes",
@@ -115,7 +134,7 @@ export default function AlertsPage() {
     fetchRows: () => fetchAlertsForExport(query),
     toRow: (alert) => [
       alert.id,
-      dayjs(alert.timestamp).format(), // ISO 8601, with the UTC offset
+      formatIsoTimestamp(alert.timestamp),
       alert.sourceName,
       alert.type,
       getSeverityMeta(alert.severity).label,
@@ -132,8 +151,9 @@ export default function AlertsPage() {
         meta={
           data && (
             // Dimmed while the new filters load, since it still counts the
-            // previous results.
-            <span data-stale={isPlaceholderData}>
+            // previous results. Screen readers announce the new count, as a
+            // sighted user sees the list change.
+            <span data-stale={isPlaceholderData} aria-live="polite">
               {plural(data.total, "alerte")} pour ces filtres
             </span>
           )
@@ -141,7 +161,7 @@ export default function AlertsPage() {
         actions={
           <Button
             icon={<DownloadOutlined />}
-            onClick={exportCsv}
+            onClick={() => void exportCsv()}
             loading={exporting}
             disabled={!data?.total}
           >
@@ -169,27 +189,36 @@ export default function AlertsPage() {
         }
       >
         <QueryState query={alertsQuery} inset>
-          {selectedIds.length > 0 && (
-            <BulkActionsBar
-              count={selectedIds.length}
-              loading={updating}
-              onAction={(action) => void runAction(selectedIds, action)}
-              onClear={() => setSelectedIds([])}
+          {/* Receives focus when an action removes the control that had it. */}
+          <div
+            ref={fallbackRef}
+            tabIndex={-1}
+            role="region"
+            aria-label="Liste des alertes"
+            className="outline-none"
+          >
+            {selectedIds.length > 0 && (
+              <BulkActionsBar
+                count={selectedIds.length}
+                loading={updating}
+                onAction={runBulkAction}
+                onClear={() => setSelectedIds([])}
+              />
+            )}
+            <AlertsTable
+              data={data}
+              loading={isPending || isPlaceholderData}
+              sort={filters.sort}
+              page={filters.page}
+              pageSize={PAGE_SIZE}
+              currentUserId={user.id}
+              selectedIds={selectedIds}
+              onSelectionChange={setSelectedIds}
+              onSortChange={(sort) => update({ sort })}
+              onPageChange={(page) => update({ page })}
+              onAction={runAction}
             />
-          )}
-          <AlertsTable
-            data={data}
-            loading={isPending || isPlaceholderData}
-            sort={filters.sort}
-            page={filters.page}
-            pageSize={PAGE_SIZE}
-            currentUserId={user.id}
-            selectedIds={selectedIds}
-            onSelectionChange={setSelectedIds}
-            onSortChange={(sort) => update({ sort })}
-            onPageChange={(page) => update({ page })}
-            onAction={runAction}
-          />
+          </div>
         </QueryState>
       </FilteredLayout>
     </>

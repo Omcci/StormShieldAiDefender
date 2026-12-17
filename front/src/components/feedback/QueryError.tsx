@@ -4,7 +4,6 @@ import { getErrorMessage } from "@/api/client";
 interface QueryErrorProps {
   error: unknown;
   onRetry?: () => void;
-  title?: string;
   /**
    * Set when a background refresh failed while earlier data is still shown:
    * warn instead of replacing the content.
@@ -13,21 +12,13 @@ interface QueryErrorProps {
 }
 
 /** Inline error for a failed request, with a retry button. */
-export function QueryError({
-  error,
-  onRetry,
-  title,
-  stale = false,
-}: QueryErrorProps) {
+export function QueryError({ error, onRetry, stale = false }: QueryErrorProps) {
   return (
     <Alert
       type={stale ? "warning" : "error"}
       showIcon
       title={
-        title ??
-        (stale
-          ? "Actualisation impossible"
-          : "Impossible de charger les données")
+        stale ? "Actualisation impossible" : "Impossible de charger les données"
       }
       description={
         stale

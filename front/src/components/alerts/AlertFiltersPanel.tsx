@@ -14,7 +14,7 @@ import {
   ME,
   UNASSIGNED,
 } from "@/domain/alerts";
-import type { AlertFilters } from "./useAlertFilters";
+import type { AlertFilters } from "@/domain/alertFilters";
 
 interface AlertFiltersPanelProps {
   filters: AlertFilters;

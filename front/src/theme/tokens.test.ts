@@ -1,4 +1,5 @@
 import css from "@/index.css?raw";
+import indexHtml from "../../index.html?raw";
 import { palettes, statusColors, toKebabCase } from "./tokens";
 
 /** Parses "--color-surface: #1d2230;" lines into { surface: "#1d2230" }. */
@@ -52,6 +53,16 @@ describe("design tokens", () => {
         Object.keys(cssColors[mode]).filter((name) => !known.has(name)),
       ).toEqual([]);
     });
+  });
+
+  it("index.html paints the browser UI with the page background before React loads", () => {
+    const { dark, light } = palettes;
+    expect(indexHtml).toContain(
+      `<meta name="theme-color" content="${dark.colors.bg}" />`,
+    );
+    expect(indexHtml).toContain(
+      `light ? "${light.colors.bg}" : "${dark.colors.bg}"`,
+    );
   });
 
   it.each(Object.entries(statusColors))(

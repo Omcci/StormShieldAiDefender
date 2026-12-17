@@ -23,6 +23,7 @@ import {
   hoverCursor,
   lineCursor,
 } from "@/components/charts/chartTheme";
+import { CardTitle } from "@/components/common/CardTitle";
 import { StatusDot } from "@/components/common/StatusDot";
 import { getTimeRangeMeta } from "@/domain/overview";
 import { chartColors } from "@/theme/tokens";
@@ -69,7 +70,11 @@ export function EventsTimelineCard({
   return (
     <Card
       className="h-full"
-      title={`Événements & anomalies (${getTimeRangeMeta(range).short})`}
+      title={
+        <CardTitle>
+          Événements & anomalies ({getTimeRangeMeta(range).short})
+        </CardTitle>
+      }
       extra={<ChartViewToggle value={view} onChange={setView} />}
       loading={loading}
     >

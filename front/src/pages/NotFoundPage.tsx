@@ -15,7 +15,8 @@ export default function NotFoundPage() {
             404
           </span>
         }
-        title="Page introuvable"
+        // The h1 of the page this screen replaces.
+        title={<h1>Page introuvable</h1>}
         subTitle="Cette adresse ne correspond à aucun écran de la console."
         extra={
           <Button type="primary" onClick={() => void navigate(paths.overview)}>

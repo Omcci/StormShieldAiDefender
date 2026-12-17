@@ -5,9 +5,15 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { z } from "zod/mini";
 import { api, type QueryParams } from "./client";
 import { mutationKeys, queryKeys } from "./queryKeys";
-import type { Alert, AlertList, AlertQuery, AlertUpdate } from "./types";
+import {
+  alertListSchema,
+  alertSchema,
+  type AlertQuery,
+  type AlertUpdate,
+} from "./types";
 
 function toParams(query: AlertQuery): QueryParams {
   return {
@@ -23,7 +29,7 @@ function toParams(query: AlertQuery): QueryParams {
 }
 
 function fetchAlerts(query: AlertQuery, signal?: AbortSignal) {
-  return api.get<AlertList>("/alerts", toParams(query), signal);
+  return api.get("/alerts", alertListSchema, toParams(query), signal);
 }
 
 /** Export size limit: the backend caps pageSize at this value. */
@@ -48,7 +54,7 @@ export function useAlertTypes() {
   return useQuery({
     queryKey: queryKeys.alerts.types,
     queryFn: ({ signal }) =>
-      api.get<string[]>("/alerts/types", undefined, signal),
+      api.get("/alerts/types", z.array(z.string()), undefined, signal),
     staleTime: 5 * 60_000,
   });
 }
@@ -63,13 +69,16 @@ export function useUpdateAlerts() {
   return useMutation({
     mutationKey: mutationKeys.updateAlerts,
     mutationFn: (update: AlertUpdate) =>
-      api.patch<{ items: Alert[] }>("/alerts", update),
+      api.patch("/alerts", z.object({ items: z.array(alertSchema) }), update),
     onSuccess: () => {
       // The other views refresh in the background, so a slow or failed refresh
       // never delays the confirmation of the action.
       void queryClient.invalidateQueries({ queryKey: queryKeys.overview.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.system.status });
-      return queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all });
+      // Only the lists: the alert types do not change with a status.
+      return queryClient.invalidateQueries({
+        queryKey: queryKeys.alerts.lists,
+      });
     },
   });
 }

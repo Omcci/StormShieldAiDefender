@@ -15,7 +15,9 @@ vi.mock("@/utils/csv", async (importOriginal) => ({
 }));
 
 const openCount = () => db.alerts.filter(isOpenAlert).length;
-const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
+/** ISO 8601 with milliseconds and the UTC offset. */
+const ISO_WITH_OFFSET =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}$/;
 
 describe("AlertsPage data", () => {
   it("exports every matching alert with ISO 8601 timestamps", async () => {
@@ -41,7 +43,19 @@ describe("AlertsPage data", () => {
       // requests pass through.
       const pageSize = new URL(request.url).searchParams.get("pageSize");
       if (pageSize !== String(ALERT_EXPORT_LIMIT)) return undefined;
-      return HttpResponse.json({ items: db.alerts.slice(0, 2), total: 3000 });
+      return HttpResponse.json({
+        items: db.alerts.slice(0, 2),
+        total: 3000,
+        page: 1,
+        pageSize: ALERT_EXPORT_LIMIT,
+        severityCounts: { critical: 0, high: 0, medium: 0, low: 0 },
+        statusCounts: {
+          new: 2,
+          in_progress: 0,
+          resolved: 0,
+          false_positive: 0,
+        },
+      });
     });
     const { user } = renderRoute("/alertes");
     await screen.findByText(/alertes pour ces filtres$/);
@@ -52,6 +66,25 @@ describe("AlertsPage data", () => {
       await screen.findByText(
         /^Export partiel : 2 alertes exportées sur 3\s000/,
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("signs out when the session expires during an export", async () => {
+    mockApi("get", "/alerts", ({ request }) => {
+      const pageSize = new URL(request.url).searchParams.get("pageSize");
+      if (pageSize !== String(ALERT_EXPORT_LIMIT)) return undefined;
+      return HttpResponse.json(
+        { message: "Session expirée." },
+        { status: 401 },
+      );
+    });
+    const { user } = renderRoute("/alertes");
+    await screen.findByText(/alertes pour ces filtres$/);
+
+    await user.click(screen.getByRole("button", { name: /Exporter CSV/ }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Connexion", level: 1 }),
     ).toBeInTheDocument();
   });
 

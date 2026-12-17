@@ -3,6 +3,7 @@ import { Button, Switch } from "antd";
 import { DownloadOutlined } from "@ant-design/icons";
 import { fetchLogsForExport, useLogs } from "@/api/logs";
 import type { LogQuery } from "@/api/types";
+import { useLogFilters } from "@/app/urlFilters";
 import { FilteredLayout } from "@/components/common/Filters";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusDot } from "@/components/common/StatusDot";
@@ -11,13 +12,11 @@ import { LogFiltersPanel } from "@/components/logs/LogFiltersPanel";
 import { LogSearchBar } from "@/components/logs/LogSearchBar";
 import { LogsTable } from "@/components/logs/LogsTable";
 import { LogVolumeChart } from "@/components/logs/LogVolumeChart";
-import { useLogFilters } from "@/components/logs/useLogFilters";
 import { getLogLevelMeta, getLogPeriodMeta } from "@/domain/logs";
 import { useCsvExport } from "@/hooks/useCsvExport";
 import { usePageInRange } from "@/hooks/usePageInRange";
 import { statusColors } from "@/theme/tokens";
-import dayjs from "@/utils/dayjs";
-import { plural } from "@/utils/format";
+import { formatIsoTimestamp, plural } from "@/utils/format";
 
 export default function LogsPage() {
   const liveSwitchId = useId();
@@ -52,7 +51,7 @@ export default function LogsPage() {
     headers: ["Horodatage (ISO 8601)", "Source", "Niveau", "Message"],
     fetchRows: () => fetchLogsForExport(query),
     toRow: (log) => [
-      dayjs(log.timestamp).format(), // ISO 8601, with the UTC offset
+      formatIsoTimestamp(log.timestamp),
       log.sourceId,
       getLogLevelMeta(log.level).label,
       log.message,
@@ -65,8 +64,14 @@ export default function LogsPage() {
       <PageHeader
         title="Logs"
         meta={
-          data &&
-          `${plural(data.total, "ligne")} · ${getLogPeriodMeta(data.period).short}`
+          data && (
+            // The new count is announced after a search or a filter change,
+            // but not every 5 seconds in live mode.
+            <span aria-live={live ? "off" : "polite"}>
+              {plural(data.total, "ligne")} ·{" "}
+              {getLogPeriodMeta(data.period).short}
+            </span>
+          )
         }
         actions={
           <>
@@ -82,7 +87,7 @@ export default function LogsPage() {
             </span>
             <Button
               icon={<DownloadOutlined />}
-              onClick={exportCsv}
+              onClick={() => void exportCsv()}
               loading={exporting}
               disabled={!data?.total}
             >
@@ -103,6 +108,8 @@ export default function LogsPage() {
           <LogFiltersPanel
             filters={filters}
             sourceCounts={data?.sourceCounts}
+            countsStale={isPlaceholderData}
+            countsFailed={logsQuery.isError && !data}
             onChange={update}
             onReset={reset}
           />

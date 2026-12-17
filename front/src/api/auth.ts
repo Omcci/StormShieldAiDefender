@@ -1,11 +1,17 @@
+import { z } from "zod/mini";
 import { api } from "./client";
-import type { LoginCredentials, User } from "./types";
+import { loginResponseSchema, type LoginCredentials } from "./types";
 
 /** The backend returns the user profile and sets an httpOnly session cookie. */
 export function login(credentials: LoginCredentials) {
-  return api.post<{ user: User }>("/auth/login", credentials);
+  return api.post("/auth/login", loginResponseSchema, credentials);
 }
 
+/**
+ * A short time limit: the user is already signed out of the UI and only waits
+ * to learn whether the backend confirmed.
+ */
 export function logout() {
-  return api.post<void>("/auth/logout");
+  // Whatever the body, only the status matters.
+  return api.post("/auth/logout", z.unknown(), undefined, { timeoutMs: 5_000 });
 }

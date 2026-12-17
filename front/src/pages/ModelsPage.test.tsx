@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { renderRoute } from "@/test/render";
 
 const card = (name: string) =>
@@ -43,6 +43,27 @@ describe("ModelsPage", () => {
     ).toBeInTheDocument();
     expect(
       await screen.findByText("3 modèles · 2 en entraînement"),
+    ).toBeInTheDocument();
+  });
+
+  it("closes the confirmation with Esc, without retraining", async () => {
+    const { user } = renderRoute("/modeles-ia");
+    await screen.findByText("3 modèles · 1 en entraînement");
+
+    await user.click(
+      within(card("Classification des menaces")).getByRole("button", {
+        name: /Réentraîner/,
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText("3 modèles · 1 en entraînement"),
     ).toBeInTheDocument();
   });
 

@@ -29,11 +29,11 @@
   --color-surface-sunken: #181c27;
   --color-border: #2d3446;
   --color-border-strong: #3a4258;
+  --color-border-control: #707b94;
   --color-text: #e6edf7;
   --color-text-muted: #94a3b8;
   --color-text-subtle: #8693ae;
   --color-primary: #25e8f3;
-  --color-primary-strong: #13b6c2;
   --color-primary-light: #7cf0f7;
   --color-primary-tint: #1e3644;
   --color-primary-tint-strong: #1e424f;
@@ -129,11 +129,11 @@
     --color-surface-sunken: #eef1f6;
     --color-border: #e2e6ee;
     --color-border-strong: #cdd3de;
+    --color-border-control: #858fa3;
     --color-text: #1d2230;
     --color-text-muted: #5b6476;
     --color-text-subtle: #636c7f;
     --color-primary: #0a7480;
-    --color-primary-strong: #075f69;
     --color-primary-light: #0a7480;
     --color-primary-tint: #e3f4f6;
     --color-primary-tint-strong: #cbeaee;
@@ -174,7 +174,21 @@
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
+  }
+}
+
+@layer components {
+  /* Card heads wrap on narrow screens: the controls move under the title
+     instead of squeezing it to nothing. The title keeps its natural width,
+     and is only truncated beyond the full width of the card. */
+  .ant-card-head-wrapper {
+    @apply flex-wrap gap-x-3 py-2;
+  }
+  .ant-card-head-title {
+    @apply max-w-full flex-[1_0_auto];
   }
 }

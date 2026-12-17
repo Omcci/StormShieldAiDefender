@@ -24,9 +24,13 @@ export default function ModelsPage() {
 
   const showHistory = (modelId: string) => {
     setSelectedId(modelId);
-    document
-      .getElementById(HISTORY_ID)
-      ?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    document.getElementById(HISTORY_ID)?.scrollIntoView?.({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "nearest",
+    });
   };
 
   const startRetraining = (model: AiModel) =>
@@ -48,12 +52,12 @@ export default function ModelsPage() {
           <Row gutter={[16, 16]}>
             {isPending
               ? [0, 1, 2].map((index) => (
-                  <Col key={index} xs={24} lg={8}>
+                  <Col key={index} xs={24} lg={12} xl={8}>
                     <Card loading />
                   </Col>
                 ))
               : models?.map((model) => (
-                  <Col key={model.id} xs={24} lg={8}>
+                  <Col key={model.id} xs={24} lg={12} xl={8}>
                     <ModelCard
                       model={model}
                       selected={model.id === activeId}

@@ -17,13 +17,42 @@ npm run dev          # http://localhost:5173
 
 Mode démo : n'importe quel identifiant, avec un mot de passe de 8 caractères ou plus.
 
-| Script                 | Rôle                                         |
-| ---------------------- | -------------------------------------------- |
-| `npm run dev`          | serveur de dev Vite (+ API simulée)          |
-| `npm test`             | tests Vitest (unitaires + intégration pages) |
-| `npm run lint`         | ESLint (TS, hooks, a11y, TanStack Query)     |
-| `npm run format:check` | Prettier                                     |
-| `npm run build`        | type-check + build de production             |
+| Script                  | Rôle                                         |
+| ----------------------- | -------------------------------------------- |
+| `npm run dev`           | serveur de dev Vite (+ API simulée)          |
+| `npm test`              | tests Vitest (unitaires + intégration pages) |
+| `npm run test:coverage` | tests + couverture du code                   |
+| `npm run lint`          | ESLint (TS, hooks, a11y, TanStack Query)     |
+| `npm run typecheck`     | vérification des types (`tsc -b`)            |
+| `npm run format:check`  | Prettier                                     |
+| `npm run build`         | type-check + build de production             |
+
+**Couverture** : `npm run test:coverage` affiche dans le terminal, pour chaque
+fichier, la part des lignes, branches et fonctions exécutées par les tests,
+puis écrit un rapport détaillé dans `coverage/index.html` (lignes non testées
+surlignées ; dans Docker, le dossier apparaît aussi côté Windows). Sont exclus
+les tests, l'API simulée (`src/mocks`) et les fichiers sans code exécutable.
+La commande échoue si la couverture passe sous les seuils de `vite.config.ts`
+(`coverage.thresholds`), à relever à mesure que des tests s'ajoutent.
+En CI, le tableau s'affiche sur la page de résumé du run GitHub
+(`scripts/coverage-summary.mjs`) et le rapport HTML se télécharge dans
+l'artefact `coverage-report`.
+
+**Scripts d'installation des dépendances** : aucun ne s'exécute pendant
+`npm install` / `npm ci` (champ `allowScripts` de `package.json`, lu par
+npm 11.21 et plus récent). Ces scripts sont le vecteur habituel des paquets
+npm piégés, et aucun n'est nécessaire ici :
+
+- `esbuild` (utilisé par Vite) vérifiait son binaire, qui vient de toute façon
+  du paquet `@esbuild/<plateforme>` présent dans le lock ;
+- `msw` copiait `public/mockServiceWorker.js` : après une mise à jour de msw,
+  lancer `npx msw init public` et committer le fichier (sinon le navigateur
+  signale en console que le worker n'est pas à jour).
+
+Quand une nouvelle dépendance arrive avec un script, `npm install-scripts ls`
+la signale : `npm install-scripts deny <paquet>` si le paquet fonctionne
+sans, sinon `npm install-scripts approve <paquet>` (approbation limitée à
+cette version).
 
 ## Architecture
 
@@ -32,10 +61,10 @@ src/
 ├── main.tsx              # bootstrap (+ démarrage des mocks en dev)
 ├── index.css             # entrée Tailwind : thème (couleurs, typo, points de rupture) et styles de base
 ├── App.tsx               # providers + routeur
-├── app/                  # routes, chemins, QueryClient, providers
+├── app/                  # routes, chemins, filtres dans l'URL, QueryClient, providers
 ├── auth/                 # contexte d'auth, garde de route, profil stocké
-├── api/                  # client HTTP, types du contrat, hooks par ressource
-├── domain/               # règles et libellés métier (sévérités, statuts, actions…)
+├── api/                  # client HTTP, schémas et types du contrat, hooks par ressource
+├── domain/               # règles et libellés métier (sévérités, statuts, actions, format des filtres…)
 ├── hooks/                # hooks partagés entre écrans (pagination, export CSV, retour des actions)
 ├── assets/brand/         # logo STORM AI vectorisé (emblème, texte, logo complet)
 ├── theme/                # tokens de design (nuit et jour), thème AntD, mode de couleur
@@ -62,7 +91,9 @@ Où ranger un fichier :
   passent par ses hooks et ses `queryOptions` ;
 - `utils/` n'importe rien du reste de l'application ;
 - les liens vers un écran filtré passent par `alertsUrl()` / `logsUrl()`
-  (fichiers `use*Filters.ts`), seuls à connaître le format de l'URL ;
+  (`app/urlFilters.ts`, avec les hooks `useAlertFilters()` /
+  `useLogFilters()`), seuls à connaître le format de l'URL ; la lecture et
+  l'écriture des filtres eux-mêmes sont dans `domain/*Filters.ts` ;
 - un composant autonome (encart, bouton de notifications…) peut faire sa propre
   requête : le cache de TanStack Query évite les doublons ;
 - l'erreur d'une requête s'affiche avec `<QueryState query={…}>` : un premier
@@ -79,8 +110,14 @@ Choix principaux :
   global : l'état d'UI reste local, l'état partageable est dans l'URL.
 - **Filtres dans l'URL** (alertes, logs) : une vue filtrée se partage et se
   met en favori ; la recherche globale de l'en-tête mène à `/logs?q=…`.
-- **Contrat d'API typé** dans `api/types.ts` : c'est la référence à partager
-  avec le back.
+- **Contrat d'API vérifié** dans `api/types.ts` : c'est la référence à
+  partager avec le back. Chaque réponse est décrite par un schéma Zod
+  (`zod/mini`, la variante légère) dont les types TypeScript sont déduits, et
+  le client HTTP vérifie chaque réponse : une réponse au mauvais format devient
+  une erreur dans la carte concernée (détail dans la console en
+  développement), au lieu de faire planter l'écran. Les champs inconnus sont
+  ignorés, et une valeur nouvelle dans une liste (sévérité, statut…) est
+  acceptée et affichée telle quelle.
 - **Auth** : la session est supposée portée par un cookie `httpOnly` posé par le
   back ; le front ne garde que le profil (session ou local storage selon
   « Rester connecté »). Toute réponse 401 déconnecte, et une connexion ou

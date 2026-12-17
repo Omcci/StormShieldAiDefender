@@ -6,14 +6,16 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { z } from "zod/mini";
 import { api } from "./client";
 import { mutationKeys, queryKeys } from "./queryKeys";
-import type { AiModel, HistoryRange, ModelHistory } from "./types";
+import { aiModelSchema, modelHistorySchema, type HistoryRange } from "./types";
 
 export function useModels() {
   return useQuery({
     queryKey: queryKeys.models.list,
-    queryFn: ({ signal }) => api.get<AiModel[]>("/models", undefined, signal),
+    queryFn: ({ signal }) =>
+      api.get("/models", z.array(aiModelSchema), undefined, signal),
     // Poll often while a model is training, rarely otherwise.
     refetchInterval: (query) =>
       query.state.data?.some((model) => model.status === "training")
@@ -30,8 +32,9 @@ export function useModelHistory(
     queryKey: queryKeys.models.history(modelId, range),
     queryFn: modelId
       ? ({ signal }) =>
-          api.get<ModelHistory>(
+          api.get(
             `/models/${encodeURIComponent(modelId)}/history`,
+            modelHistorySchema,
             { range },
             signal,
           )
@@ -46,7 +49,7 @@ export function useRetrainModel() {
   return useMutation({
     mutationKey: mutationKeys.retrainModel,
     mutationFn: (modelId: string) =>
-      api.post<AiModel>(`/models/${encodeURIComponent(modelId)}/retrain`),
+      api.post(`/models/${encodeURIComponent(modelId)}/retrain`, aiModelSchema),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.models.all }),
   });

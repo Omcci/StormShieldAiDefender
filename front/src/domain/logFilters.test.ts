@@ -1,5 +1,5 @@
-import { DEFAULT_LOG_PAGE_SIZE, DEFAULT_LOG_PERIOD } from "@/domain/logs";
-import { logsUrl, parseLogFilters, serializeLogFilters } from "./useLogFilters";
+import { parseLogFilters, serializeLogFilters } from "./logFilters";
+import { DEFAULT_LOG_PAGE_SIZE, DEFAULT_LOG_PERIOD } from "./logs";
 
 const parse = (search: string) => parseLogFilters(new URLSearchParams(search));
 
@@ -28,12 +28,5 @@ describe("log filters in the URL", () => {
       "q=vpn&source=a&source=b&level=error&period=24h&page=3&size=25";
     expect(serializeLogFilters(parse(search)).toString()).toBe(search);
     expect(serializeLogFilters(parse("")).toString()).toBe("");
-  });
-
-  it("builds links to a filtered logs screen", () => {
-    expect(logsUrl()).toBe("/logs");
-    expect(logsUrl({ q: "source:mail-gw", period: "24h" })).toBe(
-      "/logs?q=source%3Amail-gw&period=24h",
-    );
   });
 });

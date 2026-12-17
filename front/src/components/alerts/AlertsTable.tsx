@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import {
   Button,
   Dropdown,
@@ -29,7 +29,8 @@ interface AlertsTableProps {
   onSelectionChange: (ids: string[]) => void;
   onSortChange: (sort: AlertSort) => void;
   onPageChange: (page: number) => void;
-  onAction: (ids: string[], action: AlertAction) => void;
+  /** Resolves once the action is done and its feedback shown. */
+  onAction: (ids: string[], action: AlertAction) => Promise<void>;
 }
 
 function rowActions(alert: Alert, currentUserId: string): MenuProps["items"] {
@@ -64,6 +65,42 @@ function rowActions(alert: Alert, currentUserId: string): MenuProps["items"] {
   ];
 }
 
+/** The "⋮" menu of one row. */
+function RowActionsMenu({
+  alert,
+  currentUserId,
+  onAction,
+}: {
+  alert: Alert;
+  currentUserId: string;
+  onAction: AlertsTableProps["onAction"];
+}) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  return (
+    <Dropdown
+      trigger={["click"]}
+      placement="bottomRight"
+      menu={{
+        items: rowActions(alert, currentUserId),
+        onClick: ({ key }) => {
+          // Back on the row's button, as after closing the menu with Esc; if
+          // the row then leaves the list, the page moves focus to the list.
+          triggerRef.current?.focus();
+          void onAction([alert.id], key as AlertAction);
+        },
+      }}
+    >
+      <Button
+        ref={triggerRef}
+        type="text"
+        size="small"
+        icon={<MoreOutlined />}
+        aria-label={`Actions pour l'alerte ${alert.id}`}
+      />
+    </Dropdown>
+  );
+}
+
 /**
  * Alerts table, paginated and sorted on the server, with selection and row
  * actions.
@@ -90,21 +127,11 @@ export function AlertsTable({
         width: 56,
         align: "center",
         render: (_, alert) => (
-          <Dropdown
-            trigger={["click"]}
-            placement="bottomRight"
-            menu={{
-              items: rowActions(alert, currentUserId),
-              onClick: ({ key }) => onAction([alert.id], key as AlertAction),
-            }}
-          >
-            <Button
-              type="text"
-              size="small"
-              icon={<MoreOutlined />}
-              aria-label={`Actions pour l'alerte ${alert.id}`}
-            />
-          </Dropdown>
+          <RowActionsMenu
+            alert={alert}
+            currentUserId={currentUserId}
+            onAction={onAction}
+          />
         ),
       },
     ],

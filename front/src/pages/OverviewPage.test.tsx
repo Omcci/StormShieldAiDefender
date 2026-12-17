@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { queryKeys } from "@/api/queryKeys";
-import { failApi } from "@/test/api";
+import { HttpResponse } from "msw";
+import { failApi, mockApi } from "@/test/api";
 import { renderRoute } from "@/test/render";
 
 const failOverview = () => failApi("get", "/overview");
@@ -26,6 +27,23 @@ describe("OverviewPage", () => {
       name: /Voir toutes les alertes/,
     });
     expect(recent).toHaveAttribute("href", "/alertes");
+  });
+
+  it("shows an error instead of crashing on a response in the wrong format", async () => {
+    // The details go to the console, for developers.
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mockApi("get", "/overview", () =>
+      HttpResponse.json({ range: "24h", events: "beaucoup" }),
+    );
+    renderRoute("/");
+
+    expect(
+      (await screen.findAllByText(/format inattendu/)).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("heading", { name: "Vue d'ensemble", level: 1 }),
+    ).toBeInTheDocument();
+    expect(log).toHaveBeenCalled();
   });
 
   it("highlights the current page in the main navigation", async () => {

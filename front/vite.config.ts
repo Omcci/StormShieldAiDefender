@@ -57,16 +57,30 @@ export default defineConfig(({ mode }) => {
     },
 
     build: {
+      // AntD's shared chunk weighs about 650 kB (190 kB gzipped); the default
+      // 500 kB warning would fire on every build.
+      chunkSizeWarningLimit: 700,
       rollupOptions: {
         output: {
-          // Heavy libraries that rarely change get their own chunks, which
-          // browsers can cache for a long time. Pages are already split per
-          // route (React.lazy in routes.tsx).
-          manualChunks: {
-            react: ["react", "react-dom", "react-router"],
-            antd: ["antd", "@ant-design/icons"],
-            charts: ["recharts"],
-            query: ["@tanstack/react-query"],
+          // The libraries every page needs, and that rarely change, get their
+          // own long-cached chunks. A function, not the object form: the
+          // object form pulls each package's whole dependency tree into its
+          // chunk, which put React's JSX runtime in the query chunk and all
+          // of AntD on the login page. AntD and Recharts are left to Rollup,
+          // which splits them by the pages that use them (pages are split per
+          // route with React.lazy in routes.tsx).
+          manualChunks(id) {
+            if (
+              /[\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(
+                id,
+              )
+            ) {
+              return "react";
+            }
+            if (/[\\/]node_modules[\\/]@tanstack[\\/]/.test(id)) {
+              return "query";
+            }
+            return undefined;
           },
         },
       },
@@ -82,6 +96,35 @@ export default defineConfig(({ mode }) => {
       // Vitest skips stylesheets by default, which empties even "?raw" imports.
       // The theme file is kept because a test checks its colors against tokens.ts.
       css: { include: [/\/src\/index\.css/] },
+      // `npm run test:coverage`: which lines, branches and functions the tests
+      // run. The table is printed in the terminal; coverage/index.html shows
+      // each file line by line; the JSON summary feeds the CI job summary.
+      coverage: {
+        provider: "v8",
+        // Every source file counts, so a file no test touches shows up at 0%.
+        include: ["src/**/*.{ts,tsx}"],
+        // Tests, test helpers and the mock backend are not app code. main.tsx
+        // only mounts the app in the browser, and declaration files hold no
+        // code that runs.
+        exclude: [
+          "src/**/*.test.{ts,tsx}",
+          "src/test/**",
+          "src/mocks/**",
+          "src/main.tsx",
+          "src/**/*.d.ts",
+        ],
+        reporter: ["text", "html", "json-summary"],
+        // Fails the run when coverage drops below today's level (a little
+        // under it, so a refactor that moves a few lines does not trip it).
+        // Raise these numbers as tests are added. The reports are still
+        // written when a threshold fails, so the CI summary keeps working.
+        thresholds: {
+          lines: 90,
+          statements: 88,
+          functions: 85,
+          branches: 84,
+        },
+      },
     },
   };
 });

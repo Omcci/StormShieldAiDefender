@@ -21,6 +21,10 @@ async function openFirstRowMenu(user: UserEvent) {
   return menu.getAttribute("aria-label")?.replace("Actions pour l'alerte ", "");
 }
 
+/** The list, which takes focus when an action removes the focused control. */
+const alertList = () =>
+  screen.getByRole("region", { name: "Liste des alertes" });
+
 const rowCheckboxes = () =>
   within(screen.getByRole("table")).getAllByRole("checkbox", {
     name: /^Sélectionner l'alerte/,
@@ -61,10 +65,12 @@ describe("AlertsPage", () => {
     );
 
     expect(
-      await screen.findByText("1 alerte marquée(s) comme résolue(s)."),
+      await screen.findByText("1 alerte marquée comme résolue."),
     ).toBeInTheDocument();
-    // Resolved alerts leave the default (open) view.
+    // Resolved alerts leave the default (open) view, and with the row goes
+    // the focused menu button: focus moves to the list.
     expect(await screen.findByText(totalText(before - 1))).toBeInTheDocument();
+    await waitFor(() => expect(alertList()).toHaveFocus());
   });
 
   it("applies bulk actions to the selection", async () => {
@@ -82,11 +88,18 @@ describe("AlertsPage", () => {
     await user.click(
       within(bar).getByRole("button", { name: /Faux positifs/ }),
     );
+    // Confirmed first, since the alerts leave the open list.
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Classer 2 alertes en faux positifs ?");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Classer en faux positifs" }),
+    );
 
     expect(await screen.findByText(totalText(before - 2))).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Actions groupées" }),
     ).not.toBeInTheDocument();
+    await waitFor(() => expect(alertList()).toHaveFocus());
   });
 
   it("takes an alert for the analyst of the session", async () => {
@@ -99,7 +112,7 @@ describe("AlertsPage", () => {
     );
 
     expect(
-      await screen.findByText("1 alerte prise(s) en charge."),
+      await screen.findByText("1 alerte prise en charge."),
     ).toBeInTheDocument();
     // The frontend sent "me", and the backend resolved it from the session.
     expect(db.alerts.find((alert) => alert.id === id)?.assignee?.id).toBe(

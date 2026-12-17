@@ -10,6 +10,16 @@ on:
       - "front/**"
       - ".github/workflows/front.yml"
 
+# A push to a branch with an open pull request triggers both events: keep only
+# the latest run of a branch.
+concurrency:
+  group: front-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+# The job only reads the code; artifacts need no extra permission.
+permissions:
+  contents: read
+
 defaults:
   run:
     working-directory: front
@@ -17,12 +27,13 @@ defaults:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: front/.nvmrc
           cache: npm
           cache-dependency-path: front/package-lock.json
 
@@ -35,8 +46,26 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Type check
+        run: npm run typecheck
+
       - name: Test
-        run: npm test
+        run: npm run test:coverage
+
+      # Coverage table on the run's summary page. Vitest writes no report when
+      # a test fails, hence the check on the file.
+      - name: Coverage summary
+        if: ${{ !cancelled() && hashFiles('front/coverage/coverage-summary.json') != '' }}
+        run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      # Line-by-line HTML report, downloadable from the run's page.
+      - name: Upload coverage report
+        if: ${{ !cancelled() && hashFiles('front/coverage/index.html') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: front/coverage/
+          retention-days: 14
 
       - name: Build
         run: npm run build

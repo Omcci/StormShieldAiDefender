@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { server } from "@/mocks/server";
 import { failApi } from "@/test/api";
 import { nth, renderRoute } from "@/test/render";
 
@@ -12,6 +13,19 @@ describe("SourcesPage", () => {
     expect(
       within(mail).getByRole("link", { name: /Diagnostiquer/ }),
     ).toHaveAttribute("href", "/logs?q=source%3Amail-gw&period=24h");
+  });
+
+  it("loads again from the error message", async () => {
+    failApi("get", "/sources");
+    const { user } = renderRoute("/sources");
+    expect(
+      await screen.findByText("Impossible de charger les données"),
+    ).toBeInTheDocument();
+
+    server.resetHandlers(); // the backend is back
+    await user.click(screen.getByRole("button", { name: "Réessayer" }));
+
+    expect(await screen.findByText("9 connectées sur 11")).toBeInTheDocument();
   });
 
   it("turns collection on for a disabled source", async () => {
@@ -51,6 +65,23 @@ describe("SourcesPage", () => {
     expect(await within(dialog).findByText(/existe déjà/)).toBeInTheDocument();
   });
 
+  it("asks before turning collection off", async () => {
+    const { user } = renderRoute("/sources");
+    const toggle = await screen.findByRole("switch", {
+      name: "Collecte de la source VPN",
+    });
+
+    await user.click(toggle);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Désactiver la collecte de « VPN » ?");
+    await user.click(within(dialog).getByRole("button", { name: "Annuler" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(toggle).toBeChecked();
+  });
+
   it("rolls back only the toggle that failed when toggles overlap", async () => {
     // Slow failure, so the second toggle starts and ends while it is pending.
     failApi("patch", "/sources/cloud-public", {
@@ -67,6 +98,8 @@ describe("SourcesPage", () => {
 
     await user.click(cloud);
     await user.click(vpn);
+    // Turning collection off is confirmed first.
+    await user.click(await screen.findByRole("button", { name: "Désactiver" }));
 
     // Each toggle gets its own feedback…
     expect(
