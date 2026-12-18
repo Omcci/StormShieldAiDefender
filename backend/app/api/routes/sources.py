@@ -1,40 +1,38 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
-from app.services.mock_service import build_sources
+from app.api.controllers.sources_controller import (
+    create_source as create_source_controller,
+    delete_source as delete_source_controller,
+    get_source as get_source_controller,
+    list_sources as list_sources_controller,
+    update_source as update_source_controller,
+)
 
 router = APIRouter(tags=["sources"])
 
 
 @router.get("/sources")
 async def list_sources():
-    return build_sources()
+    return list_sources_controller()
+
+
+@router.get("/sources/{source_id}")
+async def get_source(source_id: str):
+    return get_source_controller(source_id)
 
 
 @router.patch("/sources/{source_id}")
 async def update_source(source_id: str, body: dict):
-    if source_id not in {item["id"] for item in build_sources()}:
-        raise HTTPException(status_code=404, detail={"message": "Source introuvable."})
-    if "enabled" not in body:
-        raise HTTPException(status_code=400, detail={"message": "Champ « enabled » attendu."})
-    payload = {"id": source_id, "enabled": bool(body["enabled"])}
-    return payload
+    return update_source_controller(source_id, body)
 
 
 @router.post("/sources")
 async def create_source(body: dict):
-    if not body.get("name"):
-        raise HTTPException(status_code=400, detail={"message": "Nom de source invalide."})
-    source = {
-        "id": f"source-{len(build_sources()) + 1}",
-        "name": body["name"],
-        "kind": body.get("kind", "firewall"),
-        "transport": body.get("transport", "syslog"),
-        "status": "connected",
-        "eventsPerSecond": 0,
-        "throughput": [0, 0, 0, 0, 0, 0],
-        "lastEventAt": None,
-        "statusDetail": None,
-    }
-    return source
+    return create_source_controller(body)
+
+
+@router.delete("/sources/{source_id}")
+async def delete_source(source_id: str):
+    return delete_source_controller(source_id)

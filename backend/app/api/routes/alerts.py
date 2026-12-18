@@ -1,15 +1,28 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
-from app.services.mock_service import build_alert_types, build_alerts
+from app.api.controllers.alerts_controller import (
+    create_alert as create_alert_controller,
+    delete_alert as delete_alert_controller,
+    get_alert as get_alert_controller,
+    get_alert_types as get_alert_types_controller,
+    get_alerts as get_alerts_controller,
+    update_alert as update_alert_controller,
+    update_alerts as update_alerts_controller,
+)
 
 router = APIRouter(tags=["alerts"])
 
 
 @router.get("/alerts/types")
 async def get_alert_types():
-    return build_alert_types()
+    return get_alert_types_controller()
+
+
+@router.get("/alerts/{alert_id}")
+async def get_alert(alert_id: str):
+    return get_alert_controller(alert_id)
 
 
 @router.get("/alerts")
@@ -33,11 +46,24 @@ async def get_alerts(
         "page": page,
         "pageSize": pageSize,
     }
-    return build_alerts(payload)
+    return get_alerts_controller(payload)
+
+
+@router.post("/alerts")
+async def create_alert(body: dict):
+    return create_alert_controller(body)
+
+
+@router.patch("/alerts/{alert_id}")
+async def update_alert(alert_id: str, body: dict):
+    return update_alert_controller(alert_id, body)
 
 
 @router.patch("/alerts")
 async def update_alerts(body: dict):
-    if not body.get("ids"):
-        raise HTTPException(status_code=400, detail={"message": "Aucune alerte sélectionnée."})
-    return {"items": []}
+    return update_alerts_controller(body)
+
+
+@router.delete("/alerts/{alert_id}")
+async def delete_alert(alert_id: str):
+    return delete_alert_controller(alert_id)

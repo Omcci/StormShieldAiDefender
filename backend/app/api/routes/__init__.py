@@ -1,7 +1,11 @@
 from app.api.routes.alerts import router as alerts_router
+from app.api.routes.appliances import router as appliances_router
+from app.api.routes.audit_logs import router as audit_logs_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.firewall_rules import router as firewall_rules_router
 from app.api.routes.logs import router as logs_router
 from app.api.routes.models import router as models_router
 from app.api.routes.overview import router as overview_router
 from app.api.routes.sources import router as sources_router
 from app.api.routes.system import router as system_router
+from app.api.routes.users import router as users_router

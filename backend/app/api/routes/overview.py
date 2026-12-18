@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Query
 
-from app.services.mock_service import build_overview
+from app.api.controllers.overview_controller import get_overview as get_overview_controller
 
 router = APIRouter(tags=["overview"])
 
 
 @router.get("/overview")
 async def get_overview(range: str = Query(default="24h", alias="range")):
-    return build_overview(range if range in {"24h", "7d"} else "24h")
+    return get_overview_controller(range)

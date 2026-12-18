@@ -1,26 +1,50 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
-from app.services.mock_service import build_model_history, build_models
+from app.api.controllers.models_controller import (
+    create_model as create_model_controller,
+    delete_model as delete_model_controller,
+    get_model as get_model_controller,
+    get_model_history as get_model_history_controller,
+    list_models as list_models_controller,
+    retrain_model as retrain_model_controller,
+    update_model as update_model_controller,
+)
 
 router = APIRouter(tags=["models"])
 
 
 @router.get("/models")
 async def list_models():
-    return build_models()
+    return list_models_controller()
+
+
+@router.get("/models/{model_id}")
+async def get_model(model_id: str):
+    return get_model_controller(model_id)
 
 
 @router.get("/models/{model_id}/history")
 async def get_model_history(model_id: str, range: str = Query(default="90d")):
-    if model_id not in {"mdl-01", "mdl-02", "mdl-03"}:
-        raise HTTPException(status_code=404, detail={"message": "Modèle introuvable."})
-    return build_model_history(model_id, range)
+    return get_model_history_controller(model_id, range)
+
+
+@router.post("/models")
+async def create_model(body: dict):
+    return create_model_controller(body)
+
+
+@router.patch("/models/{model_id}")
+async def update_model(model_id: str, body: dict):
+    return update_model_controller(model_id, body)
 
 
 @router.post("/models/{model_id}/retrain")
 async def retrain_model(model_id: str):
-    if model_id not in {"mdl-01", "mdl-02", "mdl-03"}:
-        raise HTTPException(status_code=404, detail={"message": "Modèle introuvable."})
-    return {"id": model_id, "status": "training", "training": {"epoch": 0, "totalEpochs": 50}}
+    return retrain_model_controller(model_id)
+
+
+@router.delete("/models/{model_id}")
+async def delete_model(model_id: str):
+    return delete_model_controller(model_id)

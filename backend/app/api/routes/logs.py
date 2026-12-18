@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Query
 
-from app.services.mock_service import build_logs
+from app.api.controllers.logs_controller import get_logs as get_logs_controller
 
 router = APIRouter(tags=["logs"])
 
@@ -24,4 +24,4 @@ async def get_logs(
         "page": page,
         "pageSize": pageSize,
     }
-    return build_logs(payload)
+    return get_logs_controller(payload)

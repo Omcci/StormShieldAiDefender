@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum UserRole {
@@ -34,6 +33,19 @@ enum ActionStatus {
   ROLLED_BACK
 }
 
+enum AlertStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  FALSE_POSITIVE
+}
+
+enum ModelStatus {
+  PRODUCTION
+  DRIFT
+  TRAINING
+}
+
 enum RuleSource {
   MANUAL
   AI_AUTOMATIC
@@ -51,6 +63,7 @@ model User {
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   auditLogs     ActionAuditLog[] @relation("UserAuditLogs")
+  assignedAlerts ThreatAlert[]  @relation("AlertAssignee")
 
   @@map("users")
 }
@@ -104,10 +117,13 @@ model ThreatAlert {
   targetIp       String?         @map("target_ip") @db.Inet
   rawLogsCount   Int             @default(1) @map("raw_logs_count")
   aiExplanation  Json?           @map("ai_explanation")
+  status         AlertStatus     @default(NEW)
+  assigneeId     String?         @map("assignee_id") @db.Uuid
   isResolved     Boolean         @default(false) @map("is_resolved")
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
 
   appliance      StormshieldAppliance? @relation(fields: [applianceId], references: [id], onDelete: SetNull)
+  assignee       User?                @relation("AlertAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   firewallRules  FirewallRule[]
   alertLogs      AlertLogMapping[]
 
@@ -162,4 +178,20 @@ model ActionAuditLog {
   executedBy       User?         @relation("UserAuditLogs", fields: [executedByUserId], references: [id], onDelete: SetNull)
 
   @@map("action_audit_logs")
+}
+
+model AiModel {
+  id              String      @id @default(uuid()) @db.Uuid
+  name            String      @db.VarChar(255)
+  version         String      @db.VarChar(50)
+  algorithm       String      @db.VarChar(100)
+  status          ModelStatus @default(PRODUCTION)
+  precision       Float?
+  recall          Float?
+  f1              Float?
+  driftThreshold  Float?      @map("drift_threshold")
+  lastTrainedAt   DateTime?   @map("last_trained_at") @db.Timestamptz
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("ai_models")
 }
