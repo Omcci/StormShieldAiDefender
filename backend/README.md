@@ -1,280 +1,317 @@
-# Backend StormShield AI Defender
+# Backend FastAPI — StormShield AI Defender
 
-## Arborescence
+## Stack
+
+- Framework : FastAPI
+- Langage : Python 3.11+
+- Base de données : PostgreSQL
+- ORM/schéma : Prisma (modélisation de la base) + SQLAlchemy en préparation pour le runtime backend
+- Container local DB : Docker Compose dans `backend/docker-compose.yml`
+
+## Structure
 
 ```text
 backend/
-├── .env.example
-├── .gitignore
-├── docker-compose.yml
-├── package.json
-├── README.md
+├── app/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   └── routes/
+│   │       ├── __init__.py
+│   │       ├── alerts.py
+│   │       ├── auth.py
+│   │       ├── logs.py
+│   │       ├── models.py
+│   │       ├── overview.py
+│   │       ├── sources.py
+│   │       └── system.py
+│   ├── core/
+│   │   ├── config.py
+│   │   └── security.py
+│   ├── db/
+│   │   ├── base.py
+│   │   └── models.py
+│   ├── models/
+│   │   └── schemas.py
+│   └── services/
+│       └── mock_service.py
 ├── prisma/
-│   ├── schema.prisma
-│   └── migrations/
-│       └── 20261030_init/
-│           └── migration.sql
-└── src/
-    ├── app.js
-    ├── server.js
-    ├── config/
-    │   ├── database.js
-    │   ├── env.js
-    │   └── prisma.js
-    ├── controllers/
-    │   └── healthController.js
-    ├── middlewares/
-    │   └── errorHandler.js
-    ├── routes/
-    │   ├── health.routes.js
-    │   └── index.js
-    └── services/
-        └── healthService.js
+│   └── schema.prisma
+├── .env.example
+├── docker-compose.yml
+├── requirements.txt
+├── README.md
+└── tests/
 ```
 
 ## Prérequis
 
-- Node.js 18+
-- npm
+- Python 3.11+
+- pip
 - Docker + Docker Compose
-- PostgreSQL (via Docker pour le développement)
+- PostgreSQL 15 (fourni par le `docker-compose.yml` du backend)
 
-## 1) Installation des dépendances
+## Procédure de test locale
 
-```bash
-cd /Users/faithgotglin-dayi/Downloads/StormShieldAiDefender/backend
-npm install
-```
-
-## 2) Configuration de l’environnement
+### 1) Démarrer la base PostgreSQL
 
 ```bash
-cp .env.example .env
-```
-
-Le fichier `.env` doit contenir au minimum :
-
-```env
-PORT=5000
-NODE_ENV=development
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/stormshieldai_db?schema=public
-CORS_ORIGIN=*
-```
-
-## 3) Lancer la base de données
-
-```bash
-cd /Users/faithgotglin-dayi/Downloads/StormShieldAiDefender/backend
+cd backend
 docker compose up -d db
 ```
 
-Vérifier le conteneur :
+Vérification rapide :
 
 ```bash
 docker compose ps
 ```
 
-## 4) Initialiser Prisma
+Le service `db` doit être `Up` et la base `stormshieldai_db` doit être prête.
+
+### 2) Créer l’environnement virtuel et installer les dépendances
 
 ```bash
-cd /Users/faithgotglin-dayi/Downloads/StormShieldAiDefender/backend
-npx prisma generate
-npx prisma db push
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
 ```
 
-Si la base est correctement démarrée, Prisma doit créer ou synchroniser les tables selon le schéma.
+Le fichier `.env` contient les paramètres de connexion à la base locale :
 
-> Note : la partie TimescaleDB est prévue dans le schéma Prisma (`timescaledb`), mais selon l’image PostgreSQL utilisée, l’extension peut nécessiter une base Postgres dédiée avec Timescale installé.
+```env
+APP_NAME=StormShield AI Defender
+ENVIRONMENT=development
+DEBUG=true
+DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/stormshieldai_db
+CORS_ORIGINS=["*"]
+```
 
-## 5) Démarrer le backend
+### 3) Vérifier la connexion PostgreSQL
 
 ```bash
-cd /Users/faithgotglin-dayi/Downloads/StormShieldAiDefender/backend
-npm run dev
+python - <<'PY'
+import os
+from sqlalchemy import create_engine, text
+
+url = os.getenv('DATABASE_URL')
+engine = create_engine(url)
+with engine.connect() as conn:
+    print(conn.execute(text('SELECT 1')).scalar())
+PY
 ```
 
-Vérification du lancement attendu :
+La sortie attendue est :
+
+```text
+1
+```
+
+### 4) Démarrer le backend FastAPI
 
 ```bash
-Serveur backend démarré sur http://localhost:5000
+cd backend
+source .venv/bin/activate
+uvicorn app.main:app --reload --host 0.0.0.0 --port 5000
 ```
 
-## 6) Tester les endpoints
+### 5) Tests de validation rapides
 
-### Accueil
+Dans un autre terminal :
 
 ```bash
 curl http://localhost:5000/
+curl http://localhost:5000/health
+curl "http://localhost:5000/api/overview?range=24h"
+curl "http://localhost:5000/api/logs?limit=10&offset=0"
 ```
 
-Réponse attendue :
+Le backend doit répondre en JSON avec un statut `200` et les structures attendues par le frontend.
 
-```json
-{"success":true,"message":"API StormShield AI Defender prête.","version":"1.0.0"}
-```
+### 6) Vérification Prisma (schéma DB)
 
-### Santé du service
+Si tu veux générer le client Prisma et valider le schéma :
 
 ```bash
-curl http://localhost:5000/api/health
+cd backend
+npx prisma validate --schema prisma/schema.prisma
 ```
 
-Réponse attendue :
-
-```json
-{"success":true,"data":{"status":"ok","service":"stormshield-ai-defender-api","timestamp":"..."}}
-```
-
-### Vérification BDD Prisma
+Puis pour générer le client Prisma :
 
 ```bash
-node - <<'NODE'
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-async function main() {
-  const result = await prisma.$queryRaw`SELECT 1 as ok`;
-  console.log(result);
-}
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
-NODE
+npx prisma generate --schema prisma/schema.prisma
 ```
 
-Réponse attendue :
+Note : dans ce projet, le `docker-compose.yml` PostgreSQL est la source de vérité pour l’environnement de développement. Le schéma Prisma sert de représentation structurée de la base de données et prépare les migrations / le modèle métier.
 
-```json
-[{ "ok": 1 }]
-```
+## Schéma de la base de données
 
-## Endpoints de base
-
-- `GET /` : message d’accueil de l’API
-- `GET /api/health` : vérifie la disponibilité du service
-
-## Base de données
-
-Le backend est prêt à connecter PostgreSQL via `DATABASE_URL`.
-Le fichier `docker-compose.yml` fournit une base locale pour le développement.
-
-### Schéma de données (première version)
+Le modèle de données ci-dessous correspond à la structure attendue pour StormShield AI Defender. Il est aussi décrit dans le fichier `backend/prisma/schema.prisma`.
 
 ```mermaid
-erDiagram
-    USER ||--o{ ACTION_AUDIT_LOG : executes
-    STORMSHIELD_APPLIANCE ||--o{ RAW_LOG : emits
-    STORMSHIELD_APPLIANCE ||--o{ THREAT_ALERT : contains
-    STORMSHIELD_APPLIANCE ||--o{ FIREWALL_RULE : manages
-    THREAT_ALERT ||--o{ ALERT_LOG_MAPPING : groups
-    THREAT_ALERT ||--o{ FIREWALL_RULE : triggers
-    FIREWALL_RULE ||--o{ ACTION_AUDIT_LOG : logs
-
-    USER {
-        UUID id PK
-        VARCHAR email
-        VARCHAR password_hash
-        VARCHAR full_name
-        ENUM role
-        BOOLEAN is_active
-        TIMESTAMPTZ created_at
-        TIMESTAMPTZ updated_at
+classDiagram
+    class User {
+        +UUID id
+        +string email
+        +string password_hash
+        +string full_name
+        +UserRole role
+        +bool is_active
+        +datetime created_at
+        +datetime updated_at
     }
 
-    STORMSHIELD_APPLIANCE {
-        UUID id PK
-        VARCHAR name
-        INET ip_address
-        INT api_port
-        TEXT encrypted_api_key
-        BOOLEAN is_auto_mitigation_enabled
-        INT threat_threshold_auto_block
-        VARCHAR status
-        TIMESTAMPTZ last_ping
-        TIMESTAMPTZ created_at
+    class StormshieldAppliance {
+        +UUID id
+        +string name
+        +string ip_address
+        +int api_port
+        +string encrypted_api_key
+        +bool is_auto_mitigation_enabled
+        +int threat_threshold_auto_block
+        +string status
+        +datetime last_ping
+        +datetime created_at
     }
 
-    RAW_LOG {
-        UUID id PK
-        TIMESTAMPTZ timestamp
-        UUID appliance_id FK
-        VARCHAR log_type
-        INET src_ip
-        INT src_port
-        INET dst_ip
-        INT dst_port
-        VARCHAR protocol
-        VARCHAR action_taken
-        TEXT raw_message
+    class RawLog {
+        +UUID id
+        +datetime timestamp
+        +UUID appliance_id
+        +string log_type
+        +string src_ip
+        +int src_port
+        +string dst_ip
+        +int dst_port
+        +string protocol
+        +string action_taken
+        +string raw_message
     }
 
-    THREAT_ALERT {
-        UUID id PK
-        UUID appliance_id FK
-        VARCHAR title
-        TEXT description
-        ENUM severity
-        INT danger_score
-        INET attacker_ip
-        INET target_ip
-        INT raw_logs_count
-        JSONB ai_explanation
-        BOOLEAN is_resolved
-        TIMESTAMPTZ created_at
+    class ThreatAlert {
+        +UUID id
+        +UUID appliance_id
+        +string title
+        +string description
+        +ThreatSeverity severity
+        +int danger_score
+        +string attacker_ip
+        +string target_ip
+        +int raw_logs_count
+        +json ai_explanation
+        +bool is_resolved
+        +datetime created_at
     }
 
-    ALERT_LOG_MAPPING {
-        UUID alert_id PK, FK
-        TIMESTAMPTZ log_timestamp PK
+    class AlertLogMapping {
+        +UUID alert_id
+        +datetime log_timestamp
     }
 
-    FIREWALL_RULE {
-        UUID id PK
-        UUID appliance_id FK
-        UUID alert_id FK
-        VARCHAR stormshield_rule_id
-        ENUM action
-        INET source_ip
-        INET destination_ip
-        ENUM rule_source
-        ENUM status
-        TIMESTAMPTZ applied_at
-        TIMESTAMPTZ expires_at
-        TIMESTAMPTZ created_at
+    class FirewallRule {
+        +UUID id
+        +UUID appliance_id
+        +UUID alert_id
+        +string stormshield_rule_id
+        +ActionType action
+        +string source_ip
+        +string destination_ip
+        +RuleSource rule_source
+        +ActionStatus status
+        +datetime applied_at
+        +datetime expires_at
+        +datetime created_at
     }
 
-    ACTION_AUDIT_LOG {
-        UUID id PK
-        UUID rule_id FK
-        UUID executed_by_user FK
-        ENUM action_type
-        TIMESTAMPTZ executed_at
-        BOOLEAN is_automated
-        ENUM status_result
-        JSONB execution_details
+    class ActionAuditLog {
+        +UUID id
+        +UUID rule_id
+        +UUID executed_by_user
+        +ActionType action_type
+        +datetime executed_at
+        +bool is_automated
+        +ActionStatus status_result
+        +json execution_details
     }
+
+    class UserRole {
+        <<enumeration>>
+        ADMIN
+        ANALYST
+        AUDITOR
+    }
+
+    class ThreatSeverity {
+        <<enumeration>>
+        LOW
+        MEDIUM
+        HIGH
+        CRITICAL
+    }
+
+    class ActionType {
+        <<enumeration>>
+        BLOCK_IP
+        CREATE_RULE
+        ISOLATE_HOST
+        REMOVE_RULE
+    }
+
+    class ActionStatus {
+        <<enumeration>>
+        PENDING
+        APPLIED
+        FAILED
+        ROLLED_BACK
+    }
+
+    class RuleSource {
+        <<enumeration>>
+        MANUAL
+        AI_AUTOMATIC
+        AI_PROPOSED
+    }
+
+    User "1" --> "0..*" ActionAuditLog
+    StormshieldAppliance "1" --> "0..*" RawLog
+    StormshieldAppliance "1" --> "0..*" ThreatAlert
+    StormshieldAppliance "1" --> "0..*" FirewallRule
+    ThreatAlert "1" --> "0..*" AlertLogMapping
+    ThreatAlert "1" --> "0..*" FirewallRule
+    FirewallRule "1" --> "0..*" ActionAuditLog
+
+    User --> UserRole
+    ThreatAlert --> ThreatSeverity
+    FirewallRule --> ActionType
+    FirewallRule --> RuleSource
+    FirewallRule --> ActionStatus
+    ActionAuditLog --> ActionType
+    ActionAuditLog --> ActionStatus
 ```
 
-### Principes du modèle
+## API contract attendu par le frontend
 
-- `raw_logs` est la table à forte volumétrie : elle stocke les logs bruts de StormShield et est pensée pour être compatible avec TimescaleDB pour l’analyse temporelle.
-- `threat_alerts` sert à regrouper plusieurs logs sous une alerte consolidée.
-- `firewall_rules` représente les règles de blocage ou d’isolement appliquées par le SOAR.
-- `action_audit_logs` garantit la traçabilité complète des actions automatisées ou manuelles.
-- `users` gère le RBAC (ADMIN / ANALYST / AUDITOR).
+Le backend est aligné sur le contract frontend déjà défini dans le dossier `front/src/api` :
 
-## Commandes utiles
+- `GET /api/overview`
+- `GET /api/alerts`
+- `GET /api/alerts/types`
+- `PATCH /api/alerts`
+- `GET /api/logs`
+- `GET /api/models`
+- `GET /api/models/{id}/history`
+- `POST /api/models/{id}/retrain`
+- `GET /api/sources`
+- `PATCH /api/sources/{id}`
+- `POST /api/sources`
+- `GET /api/system/status`
+- `GET /api/analysts`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
 
-```bash
-# redémarrer le backend
-npm run dev
+## Remarque importante
 
-# générer le client Prisma
-npx prisma generate
-
-# synchroniser le schéma avec la DB
-npx prisma db push
-
-# ouvrir Prisma Studio
-npx prisma studio
-```
+Le backend est bien un service FastAPI. La base PostgreSQL locale est démarrée via Docker Compose (`backend/docker-compose.yml`). Le schéma Prisma est utilisé pour formaliser le modèle de données et la structure de la BDD, tandis que le runtime Python reste basé sur FastAPI et la configuration de connexion PostgreSQL.
