@@ -29,7 +29,11 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title=settings.app_name,
     version="1.0.0",
-    description="Backend FastAPI de StormShield AI Defender",
+    description=(
+        "Backend FastAPI de StormShield AI Defender.\n\n"
+        "Pour tester les routes protégées, appelez d'abord `POST /api/auth/login` "
+        "(le cookie de session est posé automatiquement par Swagger)."
+    ),
 )
 
 

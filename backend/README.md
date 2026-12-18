@@ -159,6 +159,25 @@ curl "http://localhost:5100/api/logs?page=1&pageSize=10"
 
 Le backend doit répondre en JSON avec un `200 OK` et les structures attendues par le frontend.
 
+#### Swagger (documentation interactive)
+
+FastAPI génère automatiquement une interface Swagger UI pour tester toutes les routes :
+
+- Swagger UI : http://localhost:5100/docs
+- Schéma OpenAPI brut (JSON) : http://localhost:5100/openapi.json
+
+Pour tester les routes protégées :
+
+1. Ouvrez http://localhost:5100/docs.
+2. Dans la section `auth`, ouvrez `POST /api/auth/login` puis cliquez sur **Try it out**.
+3. Renseignez `username` (l'email du compte) et `password`, puis cliquez sur **Execute**. Le cookie `session` est posé automatiquement, car Swagger est servi par le même serveur (`localhost:5100`).
+4. Les autres routes sont maintenant accessibles. Selon le rôle du compte, certaines renverront `403`.
+
+Notes :
+- Un compte doit avoir un mot de passe défini. Les utilisateurs créés avant la mise en place de l'authentification ont un hash factice et ne peuvent pas se connecter ; définissez leur mot de passe via `PATCH /api/users/{user_id}` avec un compte ADMIN.
+- Pour vous déconnecter, exécutez `POST /api/auth/logout`.
+- Swagger est activé par défaut. Pour le désactiver en production, passez `docs_url=None, openapi_url=None` au constructeur `FastAPI` dans [main.py](/Users/faithgotglin-dayi/Downloads/StormShieldAiDefender/backend/app/main.py).
+
 ### 6) Vérification Prisma
 
 Le schéma Prisma est une source de vérité pour la modélisation de la base, mais il n’est pas chargé automatiquement dans l’application Python.
