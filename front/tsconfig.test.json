@@ -1,0 +1,9 @@
+{
+  // TypeScript config for the tests: the app config plus Vitest and jest-dom globals.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["src"],
+  "exclude": []
+}
