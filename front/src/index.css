@@ -1,0 +1,180 @@
+/* Tailwind entry point, loaded once in main.tsx. It only declares the cascade
+   layers, the design tokens (as the Tailwind theme), their day-mode values and
+   the few global rules that no utility class can express. Components are
+   styled with Tailwind classes in their TSX; AntD components get their look
+   from the AntD theme (src/theme/antdTheme.ts). */
+
+/* AntD's CSS-in-JS is injected into the "antd" layer (see <StyleProvider> in
+   AppProviders.tsx). Declaring it between Tailwind's reset (base) and its
+   utilities means AntD overrides the reset, and a Tailwind class on an AntD
+   component overrides AntD, with no !important. */
+@layer theme, base, antd, components, utilities;
+
+@import "tailwindcss";
+
+/* Colors, with their night-mode values (the default). Tailwind's default
+   palette is dropped, so a class can only use the design system's colors.
+   "static" keeps every variable in the output, even one that no class uses:
+   TypeScript reads them too (`colors` and `chartColors` in
+   src/theme/tokens.ts). Keep the values in sync with tokens.ts
+   (tokens.test.ts checks it). */
+@theme static {
+  --color-*: initial;
+  --color-bg: #151923;
+  --color-header: #191d29;
+  --color-status-bar: #10131b;
+  --color-surface: #1d2230;
+  --color-surface-raised: #242a3a;
+  --color-surface-overlay: #2b3244;
+  --color-surface-sunken: #181c27;
+  --color-border: #2d3446;
+  --color-border-strong: #3a4258;
+  --color-text: #e6edf7;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #8693ae;
+  --color-primary: #25e8f3;
+  --color-primary-strong: #13b6c2;
+  --color-primary-light: #7cf0f7;
+  --color-primary-tint: #1e3644;
+  --color-primary-tint-strong: #1e424f;
+  --color-success: #22c55e;
+  --color-warning: #facc15;
+  --color-danger: #f43f5e;
+  --color-on-primary: #1d2230;
+  --color-on-accent: #ffffff;
+  --color-critical-text: #fda4af;
+  --color-critical-border: #9f1239;
+  --color-serious-text: #fdba74;
+  --color-serious-border: #7c3a12;
+
+  /* Status palette (statusColors in tokens.ts), for states only. It is the
+     same in both modes. */
+  --color-status-critical: #dc3c3d;
+  --color-status-serious: #f18a59;
+  --color-status-warning: #fbb315;
+  --color-status-info: #338ced;
+  --color-status-good: #22c55e;
+  --color-status-neutral: #64748b;
+
+  /* Charts (chartColors in tokens.ts). */
+  --color-chart-series1: #338ced;
+  --color-chart-series2: #e76624;
+  --color-chart-series3: #00a888;
+  --color-chart-anomaly: #e24d8b;
+  --color-chart-grid: #2d3446;
+  --color-chart-axis: #94a3b8;
+  --color-chart-reference: #64748b;
+}
+
+@theme {
+  --font-*: initial;
+  --font-sans:
+    "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono:
+    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Type scale, named after the size in pixels (text-13 is 13px). Sizes come
+     without a line height, so text keeps the one it inherits. */
+  --text-*: initial;
+  --text-10: 0.625rem;
+  --text-11: 0.6875rem;
+  --text-12: 0.75rem;
+  --text-13: 0.8125rem;
+  --text-14: 0.875rem;
+  --text-15: 0.9375rem;
+  --text-18: 1.125rem;
+  --text-20: 1.25rem;
+  --text-28: 1.75rem;
+
+  /* The shadow color depends on the mode (see --shadow-color below). */
+  --shadow-*: initial;
+  --shadow-popover: 0 8px 24px var(--shadow-color);
+
+  /* Same breakpoints as AntD's grid (Grid.useBreakpoint), so CSS and JS
+     switch layouts at the same widths: sm 576px, md 768px, lg 992px. */
+  --breakpoint-sm: 36rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 62rem;
+
+  --animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
+
+  @keyframes pulse-soft {
+    50% {
+      opacity: 0.45;
+      transform: scale(0.94);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --shadow-color: rgb(0 0 0 / 35%);
+  }
+
+  /* Day mode. data-theme is set on <html> before the first paint by the
+     script in index.html, then by the color mode toggle (ColorModeProvider).
+     Status colors are not overridden: they are the same in both modes. */
+  [data-theme="light"] {
+    color-scheme: light;
+    --shadow-color: rgb(29 34 48 / 12%);
+
+    --color-bg: #f4f6fa;
+    --color-header: #ffffff;
+    --color-status-bar: #e9edf3;
+    --color-surface: #ffffff;
+    --color-surface-raised: #f6f8fb;
+    --color-surface-overlay: #ffffff;
+    --color-surface-sunken: #eef1f6;
+    --color-border: #e2e6ee;
+    --color-border-strong: #cdd3de;
+    --color-text: #1d2230;
+    --color-text-muted: #5b6476;
+    --color-text-subtle: #636c7f;
+    --color-primary: #0a7480;
+    --color-primary-strong: #075f69;
+    --color-primary-light: #0a7480;
+    --color-primary-tint: #e3f4f6;
+    --color-primary-tint-strong: #cbeaee;
+    --color-success: #137638;
+    --color-warning: #d97706;
+    --color-danger: #e11d48;
+    --color-on-primary: #ffffff;
+    --color-on-accent: #ffffff;
+    --color-critical-text: #b91c1c;
+    --color-critical-border: #fca5a5;
+    --color-serious-text: #c2410c;
+    --color-serious-border: #fdba74;
+
+    --color-chart-series1: #257de0;
+    --color-chart-series2: #f47230;
+    --color-chart-series3: #00b894;
+    --color-chart-anomaly: #ee7fac;
+    --color-chart-grid: #e2e6ee;
+    --color-chart-axis: #5b6476;
+    --color-chart-reference: #8e98ab;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-light;
+  }
+
+  /* Content that stays on screen, dimmed, while its replacement loads
+     (placeholder data). */
+  [data-stale="true"] {
+    @apply opacity-55 transition-opacity duration-150;
+  }
+
+  /* Also stops AntD's own animations. Important declarations in an earlier
+     layer win over normal ones in later layers, so this beats the antd
+     layer. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

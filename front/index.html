@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr" class="bg-bg text-text antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // Picks the color mode before the first paint, so a day-mode user never
+      // sees a dark flash: the saved choice, or else the system setting. Same
+      // rule and storage key as src/theme/colorMode.ts.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("stormai.color-mode");
+        } catch (error) {
+          // Storage blocked: fall back to the system setting.
+        }
+        var light =
+          saved === "light" ||
+          (saved !== "dark" &&
+            window.matchMedia("(prefers-color-scheme: light)").matches);
+        document.documentElement.dataset.theme = light ? "light" : "dark";
+      })();
+    </script>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#151923" />
+    <meta
+      name="description"
+      content="STORM AI — supervision SOC et détection d'anomalies par IA"
+    />
+    <title>STORM AI</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>STORM AI nécessite JavaScript pour fonctionner.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

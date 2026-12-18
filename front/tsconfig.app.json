@@ -1,0 +1,39 @@
+{
+  // TypeScript config for the application code (everything under src/).
+  "compilerOptions": {
+    "target": "ES2022", // JavaScript version the code is checked against
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"], // browser and modern JavaScript APIs
+    "module": "ESNext",
+    "skipLibCheck": true, // don't type-check dependencies' .d.ts files (faster)
+
+    // --- Module resolution: tuned for a bundler (Vite), not Node ---
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true, // Vite resolves ".tsx" imports
+    "verbatimModuleSyntax": true, // keep import/export syntax as written
+    "moduleDetection": "force", // treat every file as a module
+    "noEmit": true, // Vite emits the JS, tsc only type-checks
+    "jsx": "react-jsx", // new JSX transform, no `import React` needed
+    "paths": { "@/*": ["./src/*"] }, // "@/…" points to src/ (same alias in vite.config.ts)
+
+    // --- Strictness (catch bugs at compile time) ---
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+    "noUncheckedIndexedAccess": true, // list[i] and record[key] may be undefined
+
+    // No ambient @types: test globals (describe, expect…) and Node types
+    // (process…) must not be visible to the app code.
+    "types": []
+  },
+  "include": ["src"],
+  // Test-only code, type-checked by tsconfig.test.json.
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/test",
+    "src/mocks/server.ts"
+  ]
+}

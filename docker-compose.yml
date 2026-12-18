@@ -1,0 +1,35 @@
+services:
+  # Dev server — started by default: `docker compose up`.
+  # No profile = always selected.
+  front-dev:
+    image: node:20-alpine
+    container_name: front
+    working_dir: /app
+    # Install deps inside the container (the named volume below hides any local
+    # node_modules), then start Vite exposed on all interfaces.
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      # Files saved on Windows reach the container without change events, so
+      # Vite polls for changes to keep hot reload working.
+      WATCH_POLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./front:/app
+      - front_node_modules:/app/node_modules
+
+  # Production image — opt-in only: `docker compose --profile prod up`.
+  # TODO: build logic is still a stub (see front/Dockerfile).
+  front:
+    build:
+      context: ./front
+      target: production
+    container_name: stormai-front
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+    profiles:
+      - prod
+
+volumes:
+  front_node_modules:
