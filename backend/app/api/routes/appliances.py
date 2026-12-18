@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.core.security import require_role
 
 from app.api.controllers.appliances_controller import (
     create_appliance as create_appliance_controller,
@@ -23,16 +25,16 @@ async def get_appliance(appliance_id: str):
     return get_appliance_controller(appliance_id)
 
 
-@router.post("/appliances")
+@router.post("/appliances", dependencies=[Depends(require_role("ADMIN"))])
 async def create_appliance(body: dict):
     return create_appliance_controller(body)
 
 
-@router.patch("/appliances/{appliance_id}")
+@router.patch("/appliances/{appliance_id}", dependencies=[Depends(require_role("ADMIN"))])
 async def update_appliance(appliance_id: str, body: dict):
     return update_appliance_controller(appliance_id, body)
 
 
-@router.delete("/appliances/{appliance_id}")
+@router.delete("/appliances/{appliance_id}", dependencies=[Depends(require_role("ADMIN"))])
 async def delete_appliance(appliance_id: str):
     return delete_appliance_controller(appliance_id)

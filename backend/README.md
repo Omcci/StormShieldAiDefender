@@ -177,6 +177,17 @@ cd backend
 npx prisma generate --schema prisma/schema.prisma
 ```
 
+Pour appliquer le schéma à la base PostgreSQL locale (à faire après chaque modification de `schema.prisma`, et lors de la première installation) :
+
+```bash
+cd backend
+npx prisma db push --schema prisma/schema.prisma
+```
+
+Les commandes `validate` et `generate` ne modifient pas la base : seul `db push` crée les tables et colonnes manquantes. Le projet n'a pas de dossier `prisma/migrations` : `db push` est donc la méthode de synchronisation utilisée.
+
+Prisma 7 exige Node.js `20.19+`, `22.12+` ou `24+`. Avec une version plus ancienne, la CLI échoue avec `styleText is not a function`.
+
 ## Schéma de la base de données
 
 Le schéma ci-dessous correspond à la structure de la base PostgreSQL utilisée par le projet. Il est également décrit dans `backend/prisma/schema.prisma`.

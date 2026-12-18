@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import logging
 
 import psycopg
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -22,6 +22,7 @@ from app.api.routes import (
     users_router,
 )
 from app.core.config import settings
+from app.core.security import get_current_session, require_role
 
 logger = logging.getLogger(__name__)
 
@@ -72,15 +73,15 @@ async def health():
 
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(system_router, prefix=settings.api_prefix)
-app.include_router(overview_router, prefix=settings.api_prefix)
-app.include_router(alerts_router, prefix=settings.api_prefix)
-app.include_router(logs_router, prefix=settings.api_prefix)
-app.include_router(models_router, prefix=settings.api_prefix)
-app.include_router(sources_router, prefix=settings.api_prefix)
-app.include_router(appliances_router, prefix=settings.api_prefix)
-app.include_router(firewall_rules_router, prefix=settings.api_prefix)
-app.include_router(audit_logs_router, prefix=settings.api_prefix)
-app.include_router(users_router, prefix=settings.api_prefix)
+app.include_router(overview_router, prefix=settings.api_prefix, dependencies=[Depends(get_current_session)])
+app.include_router(alerts_router, prefix=settings.api_prefix, dependencies=[Depends(get_current_session)])
+app.include_router(logs_router, prefix=settings.api_prefix, dependencies=[Depends(get_current_session)])
+app.include_router(models_router, prefix=settings.api_prefix, dependencies=[Depends(get_current_session)])
+app.include_router(sources_router, prefix=settings.api_prefix, dependencies=[Depends(get_current_session)])
+app.include_router(appliances_router, prefix=settings.api_prefix, dependencies=[Depends(get_current_session)])
+app.include_router(firewall_rules_router, prefix=settings.api_prefix, dependencies=[Depends(get_current_session)])
+app.include_router(audit_logs_router, prefix=settings.api_prefix, dependencies=[Depends(get_current_session)])
+app.include_router(users_router, prefix=settings.api_prefix, dependencies=[Depends(require_role("ADMIN"))])
 
 if __name__ == "__main__":
     import uvicorn

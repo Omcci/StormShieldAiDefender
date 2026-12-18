@@ -28,6 +28,8 @@ def get_user(user_id: str):
 def create_user(payload: dict):
     if not payload.get("email"):
         raise HTTPException(status_code=400, detail={"message": "Email requis."})
+    if payload.get("password") and len(payload["password"]) < 8:
+        raise HTTPException(status_code=400, detail={"message": "Le mot de passe doit contenir au moins 8 caractères."})
     try:
         return UsersRepository.create_user(payload)
     except pg_errors.UniqueViolation:

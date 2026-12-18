@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.core.security import require_role
 
 from app.api.controllers.sources_controller import (
     create_source as create_source_controller,
@@ -23,16 +25,16 @@ async def get_source(source_id: str):
     return get_source_controller(source_id)
 
 
-@router.patch("/sources/{source_id}")
+@router.patch("/sources/{source_id}", dependencies=[Depends(require_role("ADMIN"))])
 async def update_source(source_id: str, body: dict):
     return update_source_controller(source_id, body)
 
 
-@router.post("/sources")
+@router.post("/sources", dependencies=[Depends(require_role("ADMIN"))])
 async def create_source(body: dict):
     return create_source_controller(body)
 
 
-@router.delete("/sources/{source_id}")
+@router.delete("/sources/{source_id}", dependencies=[Depends(require_role("ADMIN"))])
 async def delete_source(source_id: str):
     return delete_source_controller(source_id)

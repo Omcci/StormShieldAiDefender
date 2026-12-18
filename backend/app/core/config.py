@@ -23,6 +23,9 @@ class Settings(BaseSettings):
         validation_alias="DATABASE_URL",
         repr=False,
     )
+    session_secret: str = Field(default="", validation_alias="SESSION_SECRET", repr=False)
+    session_ttl_hours: int = Field(default=8, validation_alias="SESSION_TTL_HOURS", ge=1)
+    session_remember_days: int = Field(default=30, validation_alias="SESSION_REMEMBER_DAYS", ge=1)
 
     @field_validator("cors_origins", mode="before")
     @classmethod

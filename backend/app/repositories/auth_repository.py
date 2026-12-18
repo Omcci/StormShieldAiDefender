@@ -5,19 +5,10 @@ from app.core.database import fetch_one
 
 class AuthRepository:
     @staticmethod
-    def find_user_by_username(username: str):
-        try:
-            row = fetch_one(
-                "SELECT id, email, full_name, role, is_active FROM users WHERE email = %s LIMIT 1",
-                (username,),
-            )
-            return row
-        except Exception:
-            return None
-
-    @staticmethod
-    def validate_credentials(username: str, password: str):
-        row = AuthRepository.find_user_by_username(username)
-        if row is None:
-            return None
-        return row
+    def find_user_by_email(email: str):
+        # Les erreurs de base remontent jusqu'au gestionnaire global (503) au lieu d'être masquées en "identifiants invalides".
+        return fetch_one(
+            "SELECT id, email, full_name, role, is_active, password_hash "
+            "FROM users WHERE LOWER(email) = LOWER(%s) LIMIT 1",
+            (email,),
+        )

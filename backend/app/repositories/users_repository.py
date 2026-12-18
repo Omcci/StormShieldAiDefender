@@ -1,6 +1,12 @@
 from __future__ import annotations
 
 from app.core.database import execute, fetch_all, fetch_one
+from app.core.security import hash_password
+
+
+def _password_hash_from(payload: dict) -> str:
+    password = payload.get("password")
+    return hash_password(password) if password else "temporary-hash"
 
 
 class UsersRepository:
@@ -47,7 +53,7 @@ class UsersRepository:
             create_sql,
             (
                 payload["email"],
-                payload.get("password_hash") or "temporary-hash",
+                _password_hash_from(payload),
                 payload.get("full_name") or payload["email"],
                 (payload.get("role", "ANALYST") or "ANALYST").upper(),
                 payload.get("is_active", True),
@@ -70,6 +76,11 @@ class UsersRepository:
         existing = UsersRepository.get_user(user_id)
         if existing is None:
             return None
+
+        payload = dict(payload)
+        password = payload.pop("password", None)
+        if password:
+            payload["password_hash"] = hash_password(password)
 
         fields: list[str] = []
         values: list[object] = []

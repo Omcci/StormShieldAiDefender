@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
+
+from app.core.security import require_role
 
 from app.api.controllers.alerts_controller import (
     create_alert as create_alert_controller,
@@ -49,21 +51,21 @@ async def get_alerts(
     return get_alerts_controller(payload)
 
 
-@router.post("/alerts")
+@router.post("/alerts", dependencies=[Depends(require_role("ADMIN", "ANALYST"))])
 async def create_alert(body: dict):
     return create_alert_controller(body)
 
 
-@router.patch("/alerts/{alert_id}")
+@router.patch("/alerts/{alert_id}", dependencies=[Depends(require_role("ADMIN", "ANALYST"))])
 async def update_alert(alert_id: str, body: dict):
     return update_alert_controller(alert_id, body)
 
 
-@router.patch("/alerts")
+@router.patch("/alerts", dependencies=[Depends(require_role("ADMIN", "ANALYST"))])
 async def update_alerts(body: dict):
     return update_alerts_controller(body)
 
 
-@router.delete("/alerts/{alert_id}")
+@router.delete("/alerts/{alert_id}", dependencies=[Depends(require_role("ADMIN"))])
 async def delete_alert(alert_id: str):
     return delete_alert_controller(alert_id)

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.core.security import require_role
 
 from app.api.controllers.firewall_rules_controller import (
     create_rule as create_rule_controller,
@@ -23,16 +25,16 @@ async def get_rule(rule_id: str):
     return get_rule_controller(rule_id)
 
 
-@router.post("/firewall-rules")
+@router.post("/firewall-rules", dependencies=[Depends(require_role("ADMIN"))])
 async def create_rule(body: dict):
     return create_rule_controller(body)
 
 
-@router.patch("/firewall-rules/{rule_id}")
+@router.patch("/firewall-rules/{rule_id}", dependencies=[Depends(require_role("ADMIN"))])
 async def update_rule(rule_id: str, body: dict):
     return update_rule_controller(rule_id, body)
 
 
-@router.delete("/firewall-rules/{rule_id}")
+@router.delete("/firewall-rules/{rule_id}", dependencies=[Depends(require_role("ADMIN"))])
 async def delete_rule(rule_id: str):
     return delete_rule_controller(rule_id)
